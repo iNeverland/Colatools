@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="dark">
   <head>
     <!-- figma:head-start -->
     <meta charset="UTF-8" />
@@ -7,6 +7,14 @@
     <link rel="icon" type="image/svg+xml" href="/assets/1ed46.svg" />
     <title>棱镜工具集</title>
     <!-- figma:head-end -->
+    <script>
+      try {
+        var t = localStorage.getItem('prism-tools-theme');
+        var isDark = t !== 'light';
+        document.documentElement.classList.toggle('dark', isDark);
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <!-- figma:body-start -->

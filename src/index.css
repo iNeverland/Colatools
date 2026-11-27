@@ -1,6 +1,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans:
     'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC',
@@ -18,12 +20,20 @@
   #root {
     height: 100%;
     overflow: hidden;
-    color-scheme: dark;
-    background-color: #0F1115;
-    color: #F1F5F9;
+    color-scheme: light;
+    background-color: #F8FAFC;
+    color: #0F172A;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  html.dark,
+  html.dark body,
+  html.dark #root {
+    color-scheme: dark;
+    background-color: #0F1115;
+    color: #F1F5F9;
   }
 
   button:not(:disabled) {
@@ -32,8 +42,13 @@
 
   button:focus-visible,
   select:focus-visible {
-    outline: 2px solid #22D3EE;
+    outline: 2px solid #0E7490;
     outline-offset: 2px;
+  }
+
+  html.dark button:focus-visible,
+  html.dark select:focus-visible {
+    outline: 2px solid #22D3EE;
   }
 }
 
@@ -48,10 +63,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(15, 23, 42, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
+  background: rgba(14, 116, 144, 0.65);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
   background: rgba(34, 211, 238, 0.55);
 }

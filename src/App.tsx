@@ -9,6 +9,19 @@ import { FramesToMsTool } from './components/tools/FramesToMsTool'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
+type ThemeMode = 'dark' | 'light'
+
+const THEME_STORAGE_KEY = 'prism-tools-theme'
+
+function readStoredTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    // Ignore storage errors
+  }
+  return 'dark'
+}
 
 const VIEW_OPTIONS: { id: ViewMode; label: string; icon: typeof Square }[] = [
   { id: 'single', label: '单视图', icon: Square },
@@ -17,6 +30,14 @@ const VIEW_OPTIONS: { id: ViewMode; label: string; icon: typeof Square }[] = [
 ]
 
 export default function App() {
+  const [theme, setTheme] = useState<ThemeMode>(() => {
+    const initial = readStoredTheme()
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', initial === 'dark')
+      document.documentElement.dataset.theme = initial
+    }
+    return initial
+  })
   const [viewMode, setViewMode] = useState<ViewMode>('single')
   const [paneTools, setPaneTools] = useState<[PaneSlot, PaneSlot, PaneSlot, PaneSlot]>([
     'translator',
@@ -65,6 +86,20 @@ export default function App() {
   const cleanupDragRef = useRef<(() => void) | null>(null)
 
   useEffect(() => () => cleanupDragRef.current?.(), [])
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark')
+    document.documentElement.dataset.theme = theme
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme)
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme])
+
+  const handleToggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+  }
 
   const updateGhostPosition = (x: number, y: number) => {
     dragCoordsRef.current = { x, y }
@@ -281,7 +316,7 @@ export default function App() {
   }, [safeActiveIdx])
 
   return (
-    <div className="h-full w-full flex bg-[#0F1115] text-slate-100 overflow-hidden">
+    <div className="h-full w-full flex bg-[#F8FAFC] text-slate-900 dark:bg-[#0F1115] dark:text-slate-100 overflow-hidden">
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
@@ -299,6 +334,8 @@ export default function App() {
           isMultiView={viewMode !== 'single'}
           draggingToolId={draggingToolId}
           onToolPointerDown={handleToolPointerDown}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
       </div>
 
@@ -306,7 +343,7 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-slate-900/35 dark:bg-black/60 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 h-full flex">
@@ -321,29 +358,31 @@ export default function App() {
               isMultiView={viewMode !== 'single'}
               draggingToolId={draggingToolId}
               onToolPointerDown={handleToolPointerDown}
+              theme={theme}
+              onToggleTheme={handleToggleTheme}
             />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="关闭侧边栏"
-              className="m-2 h-8 w-8 rounded-lg bg-[#161922] border border-white/[0.12] text-slate-200 hover:text-[#FB7185] flex items-center justify-center shadow"
+              className="m-2 h-8 w-8 rounded-lg bg-white border border-[#7B8B9E] text-slate-700 hover:text-[#BE123C] dark:bg-[#161922] dark:border-white/[0.12] dark:text-slate-200 dark:hover:text-[#FB7185] flex items-center justify-center shadow"
             >
               <X className="w-4 h-4" />
             </button>
-        </div>
+          </div>
         </div>
       )}
 
       {/* Right Tool Workspace */}
-      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#0F1115] overflow-hidden">
+      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F8FAFC] dark:bg-[#0F1115] overflow-hidden">
         {/* Minimal Top Header with Top-Right View Mode Switcher */}
-        <header className="h-12 shrink-0 px-5 border-b border-white/[0.08] bg-[#0F1115]/90 backdrop-blur-md flex items-center justify-between gap-3">
+        <header className="h-12 shrink-0 px-5 border-b border-slate-300/80 bg-[#F8FAFC]/90 dark:border-white/[0.08] dark:bg-[#0F1115]/90 backdrop-blur-md flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="打开侧边栏"
-              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-slate-200 hover:bg-white/[0.08]"
+              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-white/[0.08]"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -352,12 +391,12 @@ export default function App() {
               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                 activeTool
                   ? activeTool.accentClass
-                  : 'bg-[#171B24] text-slate-300 ring-1 ring-white/[0.10]'
+                  : 'bg-slate-100 text-slate-700 ring-1 ring-[#7B8B9E] dark:bg-[#171B24] dark:text-slate-300 dark:ring-white/[0.10]'
               }`}
             >
               <ActiveIcon className="w-3.5 h-3.5" />
             </span>
-            <h1 className="text-[14px] font-semibold tracking-tight text-white truncate">
+            <h1 className="text-[14px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
               {viewMode === 'single'
                 ? (activeTool?.name ?? '翻译')
                 : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '未选择'}`}
@@ -368,7 +407,7 @@ export default function App() {
           <div
             role="group"
             aria-label="视图分栏模式"
-            className="inline-flex items-center p-0.5 rounded-lg bg-[#151820] border border-white/[0.10] shrink-0"
+            className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 border border-[#7B8B9E]/75 dark:bg-[#151820] dark:border-white/[0.10] shrink-0"
           >
             {VIEW_OPTIONS.map((option) => {
               const OptionIcon = option.icon
@@ -381,8 +420,8 @@ export default function App() {
                   title={option.label}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
                     isSelected
-                      ? 'bg-[#06B6D4]/18 text-[#22D3EE] ring-1 ring-[#06B6D4]/40 shadow-2xs'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-white text-[#155E75] ring-1 ring-[#0E7490]/45 shadow-2xs dark:bg-[#06B6D4]/18 dark:text-[#22D3EE] dark:ring-[#06B6D4]/40'
+                      : 'text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   <OptionIcon className="w-3.5 h-3.5" />
@@ -396,7 +435,11 @@ export default function App() {
         {/* Workspace Canvas (Single / Dual Column / 4-Grid) */}
         <section
           className={`flex-1 min-h-0 overflow-y-auto ${
-            viewMode === 'single' ? 'p-5 sm:p-6' : 'p-3.5 sm:p-4'
+            viewMode === 'single'
+              ? 'p-5 sm:p-6'
+              : viewMode === 'grid-4'
+                ? 'p-3 sm:p-3.5 md:overflow-hidden'
+                : 'p-3.5 sm:p-4'
           }`}
         >
           <div
@@ -404,8 +447,8 @@ export default function App() {
               viewMode === 'single'
                 ? 'max-w-5xl mx-auto h-full grid grid-cols-1'
                 : viewMode === 'split-2'
-                  ? 'h-full min-h-[500px] grid grid-cols-1 md:grid-cols-2 gap-3.5 auto-rows-fr'
-                  : 'h-full min-h-[560px] grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-3'
+                  ? 'h-full min-h-[500px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3.5 auto-rows-fr'
+                  : 'h-full min-h-[660px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-3'
             }
           >
             {paneTools.map((toolId, idx) => {
@@ -436,15 +479,15 @@ export default function App() {
                                   ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
-                                        ? 'bg-[#06B6D4]/[0.03] border-[#22D3EE]/60 ring-2 ring-[#06B6D4]/15'
-                                        : 'bg-[#13161D]/70 border-white/[0.15] hover:border-white/[0.24]'
+                                        ? 'bg-[#06B6D4]/[0.04] border-[#0E7490] ring-2 ring-[#06B6D4]/20 dark:bg-[#06B6D4]/[0.03] dark:border-[#22D3EE]/60'
+                                        : 'bg-white/80 border-[#7B8B9E] hover:border-slate-600 dark:bg-[#13161D]/70 dark:border-white/[0.15] dark:hover:border-white/[0.24]'
                                     }`
-                              : `bg-[#151820] border shadow-2xs ${
+                              : `bg-white border shadow-2xs dark:bg-[#151820] ${
                                   isDragHovered && draggingTool
                                     ? draggingTool.theme.dropHoveredOccupied
                                     : isFocused && paneTool
                                       ? paneTool.theme.paneFocused
-                                      : 'border-white/[0.10] hover:border-white/[0.18]'
+                                      : 'border-slate-300/90 hover:border-[#7B8B9E] dark:border-white/[0.10] dark:hover:border-white/[0.18]'
                                 }`
                           }`
                         : 'flex flex-col min-h-0 h-full'
@@ -452,7 +495,7 @@ export default function App() {
                 >
                   {/* Per-Pane Compact Tool Switcher Bar (only when pane has a tool in Dual & Quad modes) */}
                   {isMulti && !isEmpty && (
-                    <div className="h-9 px-2.5 shrink-0 border-b border-white/[0.08] bg-[#11141B] flex items-center justify-between gap-2 select-none">
+                    <div className="h-9 px-2.5 shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#11141B] flex items-center justify-between gap-2 select-none">
                       <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto py-1 px-0.5">
                         {TOOLS.map((t) => {
                           const TIcon = t.icon
@@ -469,7 +512,7 @@ export default function App() {
                               className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium whitespace-nowrap shrink-0 transition-all ${
                                 activeInPane
                                   ? t.theme.switcherActive
-                                  : 'text-slate-400 hover:text-slate-200'
+                                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                               }`}
                             >
                               <TIcon className="w-3 h-3" />
@@ -487,7 +530,7 @@ export default function App() {
                             handleExpandPaneToSingle(idx)
                           }}
                           title="单视图展开"
-                          className="p-1 rounded-md text-[#8695AC] hover:text-[#22D3EE] hover:bg-white/[0.06] transition-colors"
+                          className="p-1 rounded-md text-slate-600 hover:text-[#155E75] hover:bg-slate-200/70 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-white/[0.06] transition-colors"
                         >
                           <Maximize2 className="w-3 h-3" />
                         </button>
@@ -499,7 +542,7 @@ export default function App() {
                             updatePaneTool(idx, null)
                           }}
                           title="移除工具"
-                          className="p-1 rounded-md text-[#8695AC] hover:text-[#FB7185] hover:bg-[#F43F5E]/12 transition-colors"
+                          className="p-1 rounded-md text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/12 transition-colors"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -526,7 +569,9 @@ export default function App() {
                           })()}
                           <span
                             className={`text-[13px] font-medium transition-colors ${
-                              isDragHovered ? 'text-white' : 'text-slate-300'
+                              isDragHovered
+                                ? 'text-slate-900 dark:text-white'
+                                : 'text-slate-700 dark:text-slate-300'
                             }`}
                           >
                             {isDragHovered
@@ -537,7 +582,7 @@ export default function App() {
                       ) : (
                         <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none">
                           <AppLogo size={42} className="rounded-xl mb-3" />
-                          <span className="text-[12px] font-medium text-slate-400 mb-3">
+                          <span className="text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-3">
                             选择或拖入工具
                           </span>
                           <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -552,14 +597,14 @@ export default function App() {
                                     setActivePaneIdx(idx)
                                     updatePaneTool(idx, tool.id)
                                   }}
-                                  className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#161922] border border-white/[0.12] ${tool.theme.pickerHover} shadow-2xs transition-all active:scale-[0.98]`}
+                                  className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#7B8B9E] dark:bg-[#161922] dark:border-white/[0.12] ${tool.theme.pickerHover} shadow-2xs transition-all active:scale-[0.98]`}
                                 >
                                   <span
                                     className={`w-6 h-6 rounded-md flex items-center justify-center ${tool.accentClass}`}
                                   >
                                     <Icon className="w-3.5 h-3.5" />
                                   </span>
-                                  <span className="text-[13px] font-medium text-slate-200 group-hover:text-white">
+                                  <span className="text-[13px] font-medium text-slate-800 group-hover:text-slate-900 dark:text-slate-200 dark:group-hover:text-white">
                                     {tool.name}
                                   </span>
                                 </button>
@@ -601,7 +646,7 @@ export default function App() {
           style={{
             transform: `translate3d(${dragCoordsRef.current.x}px, ${dragCoordsRef.current.y}px, 0) translate(-50%, -50%)`,
           }}
-          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#161A23]/95 border border-white/[0.16] shadow-xl backdrop-blur-md"
+          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 dark:bg-[#161A23]/95 dark:border-white/[0.16] shadow-xl backdrop-blur-md"
         >
           {(() => {
             const GhostIcon = draggingTool.icon
@@ -613,7 +658,7 @@ export default function App() {
               </span>
             )
           })()}
-          <span className="text-[13px] font-medium text-white">
+          <span className="text-[13px] font-medium text-slate-900 dark:text-white">
             {draggingTool.name}
           </span>
         </div>

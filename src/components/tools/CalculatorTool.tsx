@@ -390,17 +390,17 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
         className={`${
           embedded
             ? 'bg-transparent min-h-0'
-            : '@md:col-span-8 min-h-[460px] @md:min-h-0 rounded-2xl bg-[#151820] border border-white/[0.10] shadow-2xs'
+            : '@md:col-span-8 min-h-[460px] @md:min-h-0 rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
         } relative flex flex-col min-w-0 h-full overflow-hidden`}
       >
         {/* Mode Bar */}
         <div
           className={`${
             compact ? 'h-9 px-3' : 'h-11 px-4'
-          } shrink-0 border-b border-white/[0.08] flex items-center justify-between bg-[#12151C]`}
+          } shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#12151C] flex items-center justify-between`}
         >
           <div className="flex items-center gap-1.5">
-            <div className="inline-flex rounded-lg p-0.5 bg-[#1B1F2A] border border-white/[0.08]">
+            <div className="inline-flex rounded-lg p-0.5 bg-slate-200/80 border border-[#7B8B9E]/75 dark:bg-[#1B1F2A] dark:border-white/[0.08]">
               {(
                 [
                   { id: 'DEG', label: '角度' },
@@ -413,8 +413,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                   onClick={() => setAngleMode(mode.id)}
                   className={`px-2 py-0.5 text-[11px] font-semibold rounded-md transition-all ${
                     angleMode === mode.id
-                      ? 'bg-[#06B6D4]/18 text-[#22D3EE] ring-1 ring-[#06B6D4]/30 shadow-2xs'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-white text-[#155E75] ring-1 ring-[#0E7490]/45 shadow-2xs dark:bg-[#06B6D4]/18 dark:text-[#22D3EE] dark:ring-[#06B6D4]/30'
+                      : 'text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                   }`}
                 >
                   {mode.label}
@@ -427,15 +427,15 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               onClick={() => setScientificOpen((v) => !v)}
               className={`px-2 py-0.5 text-[11px] font-medium rounded-lg border transition-colors ${
                 scientificOpen
-                  ? 'bg-[#06B6D4]/16 border-[#06B6D4]/40 text-[#22D3EE]'
-                  : 'bg-[#1B1F2A] border-white/[0.10] text-slate-300 hover:text-white'
+                  ? 'bg-[#06B6D4]/12 border-[#0E7490]/60 text-[#155E75] dark:bg-[#06B6D4]/16 dark:border-[#06B6D4]/40 dark:text-[#22D3EE]'
+                  : 'bg-white border-[#7B8B9E]/80 text-slate-700 hover:text-slate-900 dark:bg-[#1B1F2A] dark:border-white/[0.10] dark:text-slate-300 dark:hover:text-white'
               }`}
             >
               科学
             </button>
 
             {!memory.isZero() && (
-              <span className="px-2 py-0.5 rounded-md bg-[#F43F5E]/16 text-[#FDA4AF] ring-1 ring-[#F43F5E]/35 text-[11px] font-mono font-medium">
+              <span className="px-2 py-0.5 rounded-md bg-[#F43F5E]/12 text-[#BE123C] ring-1 ring-[#BE123C]/35 dark:bg-[#F43F5E]/16 dark:text-[#FDA4AF] dark:ring-[#F43F5E]/35 text-[11px] font-mono font-medium">
                 M {formatResult(memory)}
               </span>
             )}
@@ -449,8 +449,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 title="历史记录"
                 className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium transition-colors ${
                   showTapeOverlay
-                    ? 'bg-[#F43F5E]/16 text-[#FDA4AF]'
-                    : 'text-slate-300 hover:text-white hover:bg-white/[0.06]'
+                    ? 'bg-[#F43F5E]/12 text-[#BE123C] dark:bg-[#F43F5E]/16 dark:text-[#FDA4AF]'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:text-white dark:hover:bg-white/[0.06]'
                 }`}
               >
                 <History className="w-3.5 h-3.5" />
@@ -462,12 +462,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               type="button"
               onClick={handleCopyResult}
               title="复制结果"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium text-slate-300 hover:text-[#22D3EE] hover:bg-[#06B6D4]/12 transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-slate-300 dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 transition-colors"
             >
               {copiedResult ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#22D3EE]" />
-                  <span className="text-[#22D3EE]">已复制</span>
+                  <Check className="w-3.5 h-3.5 text-[#155E75] dark:text-[#22D3EE]" />
+                  <span className="text-[#155E75] dark:text-[#22D3EE]">已复制</span>
                 </>
               ) : (
                 <>
@@ -484,7 +484,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
         <div
           className={`${
             compact ? 'px-3 py-1.5 min-h-[54px]' : 'px-5 py-4 min-h-[108px]'
-          } shrink-0 border-b border-white/[0.08] flex flex-col justify-end`}
+          } shrink-0 border-b border-slate-200/90 dark:border-white/[0.08] flex flex-col justify-end`}
         >
           <input
             type="text"
@@ -506,7 +506,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             aria-label="算式"
             className={`w-full text-right font-mono ${
               compact ? 'text-[13.5px]' : 'text-[18px]'
-            } text-slate-300 bg-transparent focus:outline-none placeholder:text-[#8695AC] tabular-nums`}
+            } text-slate-600 placeholder:text-slate-500 dark:text-slate-300 dark:placeholder:text-[#8695AC] bg-transparent focus:outline-none tabular-nums`}
           />
 
           <div
@@ -514,8 +514,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               compact ? 'text-[21px]' : 'text-[32px] sm:text-[36px]'
             } font-semibold tracking-tight tabular-nums truncate ${
               errorMsg
-                ? 'text-[#FB7185] !text-[15px] font-sans'
-                : 'text-white'
+                ? 'text-[#BE123C] dark:text-[#FB7185] !text-[15px] font-sans'
+                : 'text-slate-900 dark:text-white'
             }`}
           >
             {errorMsg
@@ -562,7 +562,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               onClick={btn.action}
               className={`${
                 compact ? 'py-0.5 text-[10.5px]' : 'py-1.5 text-[12px]'
-              } rounded-lg font-mono font-medium bg-[#1A1E28] text-slate-200 border border-white/[0.06] hover:bg-[#222735] hover:text-white disabled:opacity-40 transition-colors`}
+              } rounded-lg font-mono font-medium bg-slate-100 text-slate-800 border border-[#7B8B9E]/75 hover:bg-slate-200/80 hover:text-slate-900 dark:bg-[#1A1E28] dark:text-slate-200 dark:border-white/[0.06] dark:hover:bg-[#222735] dark:hover:text-white disabled:opacity-40 transition-colors`}
             >
               {btn.label}
             </button>
@@ -594,7 +594,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 onClick={() => insertToken(fn.token)}
                 className={`${
                   compact ? 'py-0.5 text-[11px]' : 'py-1.5 text-[12px]'
-                } rounded-lg font-mono font-medium bg-[#181C26] text-[#22D3EE] hover:bg-[#06B6D4]/16 border border-white/[0.08] transition-colors`}
+                } rounded-lg font-mono font-medium bg-slate-50 text-[#155E75] hover:bg-[#06B6D4]/12 border border-[#7B8B9E]/75 dark:bg-[#181C26] dark:text-[#22D3EE] dark:hover:bg-[#06B6D4]/16 dark:border-white/[0.08] transition-colors`}
               >
                 {fn.label}
               </button>
@@ -613,28 +613,28 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             type="button"
             onClick={handleClear}
             title="清空"
-            className={`${keyHeightClass} font-mono font-semibold bg-[#F43F5E]/16 text-[#FDA4AF] hover:bg-[#F43F5E]/26 border border-[#F43F5E]/30 transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-[#F43F5E]/10 text-[#BE123C] hover:bg-[#F43F5E]/18 border border-[#BE123C]/40 dark:bg-[#F43F5E]/16 dark:text-[#FDA4AF] dark:hover:bg-[#F43F5E]/26 dark:border-[#F43F5E]/30 transition-colors`}
           >
             C
           </button>
           <button
             type="button"
             onClick={() => insertToken('(')}
-            className={`${keyHeightClass} font-mono font-medium bg-[#1D222F] text-slate-200 hover:bg-[#252B3B] transition-colors`}
+            className={`${keyHeightClass} font-mono font-medium bg-slate-100 text-slate-800 border border-[#7B8B9E]/75 hover:bg-slate-200/80 dark:bg-[#1D222F] dark:text-slate-200 dark:border-transparent dark:hover:bg-[#252B3B] transition-colors`}
           >
             (
           </button>
           <button
             type="button"
             onClick={() => insertToken(')')}
-            className={`${keyHeightClass} font-mono font-medium bg-[#1D222F] text-slate-200 hover:bg-[#252B3B] transition-colors`}
+            className={`${keyHeightClass} font-mono font-medium bg-slate-100 text-slate-800 border border-[#7B8B9E]/75 hover:bg-slate-200/80 dark:bg-[#1D222F] dark:text-slate-200 dark:border-transparent dark:hover:bg-[#252B3B] transition-colors`}
           >
             )
           </button>
           <button
             type="button"
             onClick={() => insertToken('÷')}
-            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/14 text-[#22D3EE] hover:bg-[#06B6D4]/24 border border-[#06B6D4]/20 transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/10 text-[#155E75] hover:bg-[#06B6D4]/18 border border-[#0E7490]/40 dark:bg-[#06B6D4]/14 dark:text-[#22D3EE] dark:hover:bg-[#06B6D4]/24 dark:border-[#06B6D4]/20 transition-colors`}
           >
             ÷
           </button>
@@ -645,7 +645,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               key={n}
               type="button"
               onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-[#181C26] text-slate-100 border border-white/[0.08] hover:bg-[#202532] transition-colors tabular-nums`}
+              className={`${keyHeightClass} font-mono font-medium bg-white text-slate-900 border border-[#7B8B9E]/75 hover:bg-slate-50 shadow-[0_1px_1px_rgba(15,23,42,0.03)] dark:bg-[#181C26] dark:text-slate-100 dark:border-white/[0.08] dark:hover:bg-[#202532] dark:shadow-none transition-colors tabular-nums`}
             >
               {n}
             </button>
@@ -653,7 +653,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <button
             type="button"
             onClick={() => insertToken('×')}
-            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/14 text-[#22D3EE] hover:bg-[#06B6D4]/24 border border-[#06B6D4]/20 transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/10 text-[#155E75] hover:bg-[#06B6D4]/18 border border-[#0E7490]/40 dark:bg-[#06B6D4]/14 dark:text-[#22D3EE] dark:hover:bg-[#06B6D4]/24 dark:border-[#06B6D4]/20 transition-colors`}
           >
             ×
           </button>
@@ -664,7 +664,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               key={n}
               type="button"
               onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-[#181C26] text-slate-100 border border-white/[0.08] hover:bg-[#202532] transition-colors tabular-nums`}
+              className={`${keyHeightClass} font-mono font-medium bg-white text-slate-900 border border-[#7B8B9E]/75 hover:bg-slate-50 shadow-[0_1px_1px_rgba(15,23,42,0.03)] dark:bg-[#181C26] dark:text-slate-100 dark:border-white/[0.08] dark:hover:bg-[#202532] dark:shadow-none transition-colors tabular-nums`}
             >
               {n}
             </button>
@@ -672,7 +672,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <button
             type="button"
             onClick={() => insertToken('−')}
-            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/14 text-[#22D3EE] hover:bg-[#06B6D4]/24 border border-[#06B6D4]/20 transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/10 text-[#155E75] hover:bg-[#06B6D4]/18 border border-[#0E7490]/40 dark:bg-[#06B6D4]/14 dark:text-[#22D3EE] dark:hover:bg-[#06B6D4]/24 dark:border-[#06B6D4]/20 transition-colors`}
           >
             −
           </button>
@@ -683,7 +683,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               key={n}
               type="button"
               onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-[#181C26] text-slate-100 border border-white/[0.08] hover:bg-[#202532] transition-colors tabular-nums`}
+              className={`${keyHeightClass} font-mono font-medium bg-white text-slate-900 border border-[#7B8B9E]/75 hover:bg-slate-50 shadow-[0_1px_1px_rgba(15,23,42,0.03)] dark:bg-[#181C26] dark:text-slate-100 dark:border-white/[0.08] dark:hover:bg-[#202532] dark:shadow-none transition-colors tabular-nums`}
             >
               {n}
             </button>
@@ -691,7 +691,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <button
             type="button"
             onClick={() => insertToken('+')}
-            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/14 text-[#22D3EE] hover:bg-[#06B6D4]/24 border border-[#06B6D4]/20 transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-[#06B6D4]/10 text-[#155E75] hover:bg-[#06B6D4]/18 border border-[#0E7490]/40 dark:bg-[#06B6D4]/14 dark:text-[#22D3EE] dark:hover:bg-[#06B6D4]/24 dark:border-[#06B6D4]/20 transition-colors`}
           >
             +
           </button>
@@ -700,21 +700,21 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <button
             type="button"
             onClick={() => insertToken('%')}
-            className={`${keyHeightClass} font-mono font-medium bg-[#1D222F] text-slate-200 hover:bg-[#252B3B] transition-colors`}
+            className={`${keyHeightClass} font-mono font-medium bg-slate-100 text-slate-800 border border-[#7B8B9E]/75 hover:bg-slate-200/80 dark:bg-[#1D222F] dark:text-slate-200 dark:border-transparent dark:hover:bg-[#252B3B] transition-colors`}
           >
             %
           </button>
           <button
             type="button"
             onClick={() => insertToken('0')}
-            className={`${keyHeightClass} font-mono font-medium bg-[#181C26] text-slate-100 border border-white/[0.08] hover:bg-[#202532] transition-colors tabular-nums`}
+            className={`${keyHeightClass} font-mono font-medium bg-white text-slate-900 border border-[#7B8B9E]/75 hover:bg-slate-50 shadow-[0_1px_1px_rgba(15,23,42,0.03)] dark:bg-[#181C26] dark:text-slate-100 dark:border-white/[0.08] dark:hover:bg-[#202532] dark:shadow-none transition-colors tabular-nums`}
           >
             0
           </button>
           <button
             type="button"
             onClick={() => insertToken('.')}
-            className={`${keyHeightClass} font-mono font-semibold bg-[#181C26] text-slate-100 border border-white/[0.08] hover:bg-[#202532] transition-colors`}
+            className={`${keyHeightClass} font-mono font-semibold bg-white text-slate-900 border border-[#7B8B9E]/75 hover:bg-slate-50 shadow-[0_1px_1px_rgba(15,23,42,0.03)] dark:bg-[#181C26] dark:text-slate-100 dark:border-white/[0.08] dark:hover:bg-[#202532] dark:shadow-none transition-colors`}
           >
             .
           </button>
@@ -725,7 +725,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               title="退格"
               className={`${
                 compact ? 'rounded-lg min-h-[28px]' : 'rounded-xl min-h-[38px]'
-              } flex items-center justify-center bg-[#1D222F] text-slate-200 hover:text-[#FDA4AF] hover:bg-[#F43F5E]/18 transition-colors`}
+              } flex items-center justify-center bg-slate-100 text-slate-800 border border-[#7B8B9E]/75 hover:text-[#BE123C] hover:bg-[#F43F5E]/12 dark:bg-[#1D222F] dark:text-slate-200 dark:border-transparent dark:hover:text-[#FDA4AF] dark:hover:bg-[#F43F5E]/18 transition-colors`}
             >
               <Delete className="w-4 h-4" />
             </button>
@@ -735,7 +735,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               title="等于"
               className={`${
                 compact ? 'rounded-lg min-h-[28px] text-[15px]' : 'rounded-xl min-h-[38px] text-[18px]'
-              } flex items-center justify-center font-mono font-bold bg-[#06B6D4] hover:bg-[#22D3EE] text-[#041014] shadow-[0_2px_12px_rgba(6,182,212,0.28)] transition-all`}
+              } flex items-center justify-center font-mono font-bold bg-[#0E7490] hover:bg-[#155E75] text-white dark:bg-[#06B6D4] dark:hover:bg-[#22D3EE] dark:text-[#041014] shadow-[0_2px_12px_rgba(14,116,144,0.28)] dark:shadow-[0_2px_12px_rgba(6,182,212,0.28)] transition-all`}
             >
               =
             </button>
@@ -745,9 +745,9 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
 
         {/* Embedded History Drawer Overlay */}
         {embedded && showTapeOverlay && (
-          <div className={`absolute inset-x-0 bottom-0 ${compact ? 'top-9' : 'top-11'} z-20 bg-[#151820]/96 backdrop-blur-md flex flex-col`}>
-            <div className="px-4 py-2 border-b border-white/[0.08] flex items-center justify-between">
-              <span className="text-[12px] font-medium text-slate-300">
+          <div className={`absolute inset-x-0 bottom-0 ${compact ? 'top-9' : 'top-11'} z-20 bg-white/96 dark:bg-[#151820]/96 backdrop-blur-md flex flex-col`}>
+            <div className="px-4 py-2 border-b border-slate-200/90 dark:border-white/[0.08] flex items-center justify-between">
+              <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300">
                 历史
               </span>
               <div className="flex items-center gap-2.5">
@@ -755,7 +755,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                   type="button"
                   onClick={clearTape}
                   disabled={tape.length === 0}
-                  className="inline-flex items-center gap-1 text-[11.5px] text-[#8695AC] hover:text-[#FB7185] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                  className="inline-flex items-center gap-1 text-[11.5px] text-slate-600 hover:text-[#BE123C] dark:text-[#8695AC] dark:hover:text-[#FB7185] disabled:opacity-40 disabled:pointer-events-none transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>清空</span>
@@ -763,7 +763,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowTapeOverlay(false)}
-                  className="text-[11.5px] text-[#22D3EE] font-medium"
+                  className="text-[11.5px] text-[#155E75] dark:text-[#22D3EE] font-medium"
                 >
                   返回
                 </button>
@@ -771,7 +771,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             </div>
             <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
               {tape.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-[12.5px] text-[#8695AC]">
+                <div className="h-full flex items-center justify-center text-[12.5px] text-slate-600 dark:text-[#8695AC]">
                   暂无记录
                 </div>
               ) : (
@@ -784,12 +784,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                       setExpression(entry.expression)
                       setShowTapeOverlay(false)
                     }}
-                    className="w-full text-right px-3 py-2 rounded-xl bg-[#1A1E28] hover:bg-[#202532] border border-white/[0.08] transition-colors"
+                    className="w-full text-right px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-[#7B8B9E]/75 dark:bg-[#1A1E28] dark:hover:bg-[#202532] dark:border-white/[0.08] transition-colors"
                   >
-                    <div className="font-mono text-[12px] text-slate-400 truncate tabular-nums">
+                    <div className="font-mono text-[12px] text-slate-600 dark:text-slate-400 truncate tabular-nums">
                       {entry.expression}
                     </div>
-                    <div className="font-mono text-[16px] font-semibold text-slate-100 tabular-nums">
+                    <div className="font-mono text-[16px] font-semibold text-slate-900 dark:text-slate-100 tabular-nums">
                       = {entry.result}
                     </div>
                   </button>
@@ -802,16 +802,16 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
 
       {/* Right Calculation Tape Panel (Standalone Single View) */}
       {!embedded && (
-        <div className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full rounded-2xl bg-[#151820] border border-white/[0.10] shadow-2xs overflow-hidden">
-          <div className="h-11 px-4 shrink-0 border-b border-white/[0.08] flex items-center justify-between bg-[#12151C]">
-            <span className="text-[12.5px] font-medium text-slate-300">
+        <div className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs overflow-hidden">
+          <div className="h-11 px-4 shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#12151C] flex items-center justify-between">
+            <span className="text-[12.5px] font-medium text-slate-700 dark:text-slate-300">
               历史
             </span>
             <button
               type="button"
               onClick={clearTape}
               disabled={tape.length === 0}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-[#8695AC] hover:text-[#FB7185] hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors"
               title="清空本地历史记录"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -822,7 +822,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <div className="flex-1 overflow-y-auto p-3 space-y-2">
             {tape.length === 0 ? (
               <div className="h-full flex items-center justify-center py-12">
-                <span className="text-[12.5px] text-[#8695AC] select-none">
+                <span className="text-[12.5px] text-slate-600 dark:text-[#8695AC] select-none">
                   暂无记录
                 </span>
               </div>
@@ -835,12 +835,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                     setErrorMsg(null)
                     setExpression(entry.expression)
                   }}
-                  className="w-full text-right px-3.5 py-2.5 rounded-xl bg-[#1A1E28] hover:bg-[#202532] border border-white/[0.08] transition-colors"
+                  className="w-full text-right px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-[#7B8B9E]/75 dark:bg-[#1A1E28] dark:hover:bg-[#202532] dark:border-white/[0.08] transition-colors"
                 >
-                  <div className="font-mono text-[12px] text-slate-400 truncate tabular-nums">
+                  <div className="font-mono text-[12px] text-slate-600 dark:text-slate-400 truncate tabular-nums">
                     {entry.expression}
                   </div>
-                  <div className="font-mono text-[17px] font-semibold text-slate-100 mt-0.5 tabular-nums">
+                  <div className="font-mono text-[17px] font-semibold text-slate-900 dark:text-slate-100 mt-0.5 tabular-nums">
                     = {entry.result}
                   </div>
                 </button>

@@ -59,7 +59,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
         className={`flex-1 min-h-0 overflow-y-auto ${
           embedded
             ? 'bg-transparent'
-            : 'rounded-2xl bg-[#151820] border border-white/[0.10] shadow-2xs'
+            : 'rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
         }`}
       >
         <form
@@ -72,7 +72,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
           <div>
             <label
               htmlFor="frames-to-ms-fps"
-              className={`block font-medium text-slate-200 ${
+              className={`block font-medium text-slate-800 dark:text-slate-200 ${
                 compact ? 'text-[12px] mb-1' : 'text-[13.5px] mb-1.5'
               }`}
             >
@@ -88,7 +88,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
                 setFps(e.target.value)
               }}
               placeholder="0"
-              className={`w-full rounded-xl bg-[#11141B] border border-white/[0.12] font-mono text-slate-100 placeholder:text-[#8695AC] focus:placeholder:text-transparent focus:outline-none focus:border-[#FBBF24] focus:ring-2 focus:ring-[#F59E0B]/25 tabular-nums transition-all ${
+              className={`w-full rounded-xl bg-slate-50 border border-[#7B8B9E] font-mono text-slate-900 placeholder:text-slate-500 focus:bg-white focus:placeholder:text-transparent focus:outline-none focus:border-[#B45309] focus:ring-2 focus:ring-[#F59E0B]/25 dark:bg-[#11141B] dark:border-white/[0.12] dark:text-slate-100 dark:placeholder:text-[#8695AC] dark:focus:bg-[#11141B] dark:focus:border-[#FBBF24] dark:focus:ring-[#F59E0B]/25 tabular-nums transition-all ${
                 compact ? 'px-3 py-1.5 text-[13.5px]' : 'px-4 py-2.5 text-[15px]'
               }`}
             />
@@ -98,7 +98,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
           <div>
             <label
               htmlFor="frames-to-ms-frames"
-              className={`block font-medium text-slate-200 ${
+              className={`block font-medium text-slate-800 dark:text-slate-200 ${
                 compact ? 'text-[12px] mb-1' : 'text-[13.5px] mb-1.5'
               }`}
             >
@@ -114,21 +114,21 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
                 setFrames(e.target.value)
               }}
               placeholder="0"
-              className={`w-full rounded-xl bg-[#11141B] border border-white/[0.12] font-mono text-slate-100 placeholder:text-[#8695AC] focus:placeholder:text-transparent focus:outline-none focus:border-[#FBBF24] focus:ring-2 focus:ring-[#F59E0B]/25 tabular-nums transition-all ${
+              className={`w-full rounded-xl bg-slate-50 border border-[#7B8B9E] font-mono text-slate-900 placeholder:text-slate-500 focus:bg-white focus:placeholder:text-transparent focus:outline-none focus:border-[#B45309] focus:ring-2 focus:ring-[#F59E0B]/25 dark:bg-[#11141B] dark:border-white/[0.12] dark:text-slate-100 dark:placeholder:text-[#8695AC] dark:focus:bg-[#11141B] dark:focus:border-[#FBBF24] dark:focus:ring-[#F59E0B]/25 tabular-nums transition-all ${
                 compact ? 'px-3 py-1.5 text-[13.5px]' : 'px-4 py-2.5 text-[15px]'
               }`}
             />
           </div>
 
           {errorMsg && (
-            <p className="text-[12px] text-[#FB7185]">{errorMsg}</p>
+            <p className="text-[12px] text-[#BE123C] dark:text-[#FB7185]">{errorMsg}</p>
           )}
 
           {/* 操作按钮 */}
           <div className="flex items-center gap-3 pt-0.5">
             <button
               type="submit"
-              className={`rounded-xl font-semibold bg-[#F59E0B] hover:bg-[#FBBF24] text-[#11141B] shadow-[0_2px_10px_rgba(245,158,11,0.22)] transition-colors ${
+              className={`rounded-xl font-semibold bg-[#F59E0B] hover:bg-[#D97706] text-[#11141B] dark:hover:bg-[#FBBF24] shadow-[0_2px_10px_rgba(245,158,11,0.22)] transition-colors ${
                 compact ? 'px-4 py-1.5 text-[12.5px]' : 'px-5 py-2 text-[13.5px]'
               }`}
             >
@@ -137,7 +137,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className={`rounded-xl font-medium bg-[#222735] hover:bg-[#2B3142] text-slate-200 border border-white/[0.08] transition-colors ${
+              className={`rounded-xl font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-[#7B8B9E] dark:bg-[#222735] dark:hover:bg-[#2B3142] dark:text-slate-200 dark:border-white/[0.08] transition-colors ${
                 compact ? 'px-4 py-1.5 text-[12.5px]' : 'px-5 py-2 text-[13.5px]'
               }`}
             >
@@ -149,7 +149,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
           <div>
             <label
               htmlFor="frames-to-ms-result"
-              className={`block font-medium text-slate-200 ${
+              className={`block font-medium text-slate-800 dark:text-slate-200 ${
                 compact ? 'text-[12px] mb-1' : 'text-[13.5px] mb-1.5'
               }`}
             >
@@ -161,7 +161,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
                 type="text"
                 readOnly
                 value={formattedMs}
-                className={`w-full rounded-xl bg-[#1B1F2A]/75 border border-white/[0.10] font-mono text-white tabular-nums focus:outline-none ${
+                className={`w-full rounded-xl bg-slate-100/80 border border-[#7B8B9E] font-mono text-slate-900 dark:bg-[#1B1F2A]/75 dark:border-white/[0.10] dark:text-white tabular-nums focus:outline-none ${
                   compact
                     ? 'px-3 py-1.5 pr-9 text-[13.5px]'
                     : 'px-4 py-2.5 pr-10 text-[15px]'
@@ -172,10 +172,10 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
                 onClick={handleCopy}
                 title="复制结果"
                 aria-label="复制毫秒结果"
-                className="absolute right-2 p-1.5 rounded-lg text-[#8695AC] hover:text-[#FBBF24] hover:bg-[#F59E0B]/12 transition-colors"
+                className="absolute right-2 p-1.5 rounded-lg text-slate-600 hover:text-[#92400E] hover:bg-[#F59E0B]/14 dark:text-[#8695AC] dark:hover:text-[#FBBF24] dark:hover:bg-[#F59E0B]/12 transition-colors"
               >
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-[#FBBF24]" />
+                  <Check className="w-3.5 h-3.5 text-[#92400E] dark:text-[#FBBF24]" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}

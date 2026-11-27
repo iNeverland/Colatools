@@ -17,7 +17,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`bg-[#0f1115] relative overflow-hidden shrink-0 ring-1 ring-white/[0.1] shadow-[0_0_14px_rgba(6,182,212,0.16)] select-none ${className}`}
+      className={`bg-[#0f1115] relative overflow-hidden shrink-0 ring-1 ring-slate-900/10 dark:ring-white/[0.1] shadow-[0_2px_8px_rgba(15,23,42,0.14)] dark:shadow-[0_0_14px_rgba(6,182,212,0.16)] select-none ${className}`}
       aria-label="棱镜工具集 Logo"
     >
       <div

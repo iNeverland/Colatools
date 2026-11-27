@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import {
   ArrowLeftRight,
   Copy,
@@ -6,6 +6,7 @@ import {
   Volume2,
   X,
   ChevronDown,
+  ChevronUp,
   Trash2,
 } from 'lucide-react'
 import { usePersistedHistory } from '../../utils/storage'
@@ -213,22 +214,71 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
   const [translatedText, setTranslatedText] = useState<string>('')
   const [phoneticText, setPhoneticText] = useState<string | undefined>(undefined)
   const [isLoading, setIsLoading] = useState<boolean>(false)
+  const [isComposing, setIsComposing] = useState<boolean>(false)
   const [copied, setCopied] = useState<boolean>(false)
+  const [copiedHistoryId, setCopiedHistoryId] = useState<string | null>(null)
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState<boolean>(false)
+  const [pendingRecord, setPendingRecord] = useState<Omit<HistoryRecord, 'id'> | null>(null)
+  const historyTimerRef = useRef<number | null>(null)
+  const copiedHistoryTimerRef = useRef<number | null>(null)
   const [history, setHistory, clearHistory] = usePersistedHistory(
     TRANSLATOR_HISTORY_STORAGE_KEY,
     isValidHistoryRecord
   )
 
+  useEffect(() => {
+    if (compact) {
+      setHistoryDrawerOpen(false)
+    }
+  }, [compact])
+
   const effectiveSourceLang: ConcreteLang = useMemo(() => {
     return sourceLang === 'auto' ? detectLanguage(inputText) : sourceLang
   }, [sourceLang, inputText])
 
+  const commitHistoryRecord = useCallback(
+    (record: Omit<HistoryRecord, 'id'> | null) => {
+      if (!record) return
+      if (!record.sourceText || !record.translatedText || record.from === record.to) {
+        return
+      }
+      if (historyTimerRef.current !== null) {
+        window.clearTimeout(historyTimerRef.current)
+        historyTimerRef.current = null
+      }
+      setHistory((prev) => {
+        if (
+          prev[0]?.sourceText === record.sourceText &&
+          prev[0]?.from === record.from &&
+          prev[0]?.to === record.to &&
+          prev[0]?.translatedText === record.translatedText
+        ) {
+          return prev
+        }
+        const deduped = prev.filter(
+          (item) =>
+            !(
+              item.sourceText === record.sourceText &&
+              item.from === record.from &&
+              item.to === record.to
+            )
+        )
+        return [{ id: `${Date.now()}`, ...record }, ...deduped].slice(0, 6)
+      })
+      setPendingRecord(null)
+    },
+    [setHistory]
+  )
+
   useEffect(() => {
+    if (isComposing) return
+
     const trimmed = inputText.trim()
     if (!trimmed) {
       setTranslatedText('')
       setPhoneticText(undefined)
       setIsLoading(false)
+      setPendingRecord(null)
       return
     }
 
@@ -237,28 +287,24 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
       setTranslatedText(localHit.output)
       setPhoneticText(localHit.phonetic)
       setIsLoading(false)
-      const recordTimer = window.setTimeout(() => {
-        if (!localHit.output) return
-        setHistory((prev) => {
-          if (prev[0]?.sourceText === trimmed && prev[0]?.to === targetLang) return prev
-          return [
-            {
-              id: `${Date.now()}`,
+      setPendingRecord(
+        localHit.output && effectiveSourceLang !== targetLang
+          ? {
               sourceText: trimmed,
               translatedText: localHit.output,
               from: effectiveSourceLang,
               to: targetLang,
-            },
-            ...prev.slice(0, 5),
-          ]
-        })
-      }, 600)
-      return () => window.clearTimeout(recordTimer)
+            }
+          : null
+      )
+      return
     }
 
+    const abortController = new AbortController()
     let cancelled = false
     setIsLoading(true)
     setPhoneticText(undefined)
+    setPendingRecord(null)
 
     const timer = window.setTimeout(async () => {
       try {
@@ -266,40 +312,61 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
         const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
           trimmed
         )}&langpair=${encodeURIComponent(langPair)}`
-        const res = await fetch(url)
+        const res = await fetch(url, { signal: abortController.signal })
         if (!res.ok) throw new Error('翻译服务暂不可用')
         const data = await res.json()
         const result: string | undefined = data?.responseData?.translatedText
         if (!cancelled && result) {
           setTranslatedText(result)
-          setHistory((prev) => {
-            if (prev[0]?.sourceText === trimmed && prev[0]?.to === targetLang) return prev
-            const next: HistoryRecord = {
-              id: `${Date.now()}`,
-              sourceText: trimmed,
-              translatedText: result,
-              from: effectiveSourceLang,
-              to: targetLang,
-            }
-            return [next, ...prev.slice(0, 5)]
-          })
+          setPendingRecord(
+            effectiveSourceLang !== targetLang
+              ? {
+                  sourceText: trimmed,
+                  translatedText: result,
+                  from: effectiveSourceLang,
+                  to: targetLang,
+                }
+              : null
+          )
         }
       } catch {
-        if (!cancelled) {
+        if (!cancelled && !abortController.signal.aborted) {
           const targetLabel =
             LANGUAGES.find((l) => l.code === targetLang)?.label ?? targetLang
           setTranslatedText(`[${targetLabel}] ${trimmed}`)
+          setPendingRecord(null)
         }
       } finally {
         if (!cancelled) setIsLoading(false)
       }
-    }, 320)
+    }, 400)
 
     return () => {
       cancelled = true
+      abortController.abort()
       window.clearTimeout(timer)
     }
-  }, [inputText, effectiveSourceLang, targetLang])
+  }, [inputText, effectiveSourceLang, targetLang, isComposing])
+
+  useEffect(() => {
+    if (historyTimerRef.current !== null) {
+      window.clearTimeout(historyTimerRef.current)
+      historyTimerRef.current = null
+    }
+    if (isComposing || isLoading || !pendingRecord) return
+
+    historyTimerRef.current = window.setTimeout(() => {
+      historyTimerRef.current = null
+      commitHistoryRecord(pendingRecord)
+    }, 1500)
+
+    return () => {
+      if (historyTimerRef.current !== null) {
+        window.clearTimeout(historyTimerRef.current)
+        historyTimerRef.current = null
+      }
+    }
+  }, [isComposing, isLoading, pendingRecord, commitHistoryRecord])
 
   const handleSwapLanguages = () => {
     const currentFrom = effectiveSourceLang
@@ -313,13 +380,40 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
 
   const handleCopy = async () => {
     if (!translatedText) return
+    commitHistoryRecord(pendingRecord)
     await navigator.clipboard.writeText(translatedText)
     setCopied(true)
     setTimeout(() => setCopied(false), 1800)
   }
 
+  const handleCopyHistoryItem = async (item: HistoryRecord) => {
+    if (!item.translatedText) return
+    try {
+      await navigator.clipboard.writeText(item.translatedText)
+      setCopiedHistoryId(item.id)
+      if (copiedHistoryTimerRef.current !== null) {
+        window.clearTimeout(copiedHistoryTimerRef.current)
+      }
+      copiedHistoryTimerRef.current = window.setTimeout(() => {
+        copiedHistoryTimerRef.current = null
+        setCopiedHistoryId(null)
+      }, 1500)
+    } catch {
+      // Ignore clipboard permission errors
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (copiedHistoryTimerRef.current !== null) {
+        window.clearTimeout(copiedHistoryTimerRef.current)
+      }
+    }
+  }, [])
+
   const handleSpeak = (text: string, lang: ConcreteLang) => {
     if (!text.trim() || typeof window === 'undefined' || !('speechSynthesis' in window)) return
+    commitHistoryRecord(pendingRecord)
     window.speechSynthesis.cancel()
     const utterance = new SpeechSynthesisUtterance(text)
     const langConfig = LANGUAGES.find((l) => l.code === lang)
@@ -338,41 +432,41 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
         className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
           embedded
             ? 'bg-transparent'
-            : 'rounded-2xl bg-[#151820] border border-white/[0.10] shadow-2xs'
+            : 'rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
         }`}
       >
         {/* Integrated Language Header */}
         <div
           className={`${
-            compact ? 'h-10 px-2.5' : 'h-11 px-3'
-          } shrink-0 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#12151C]`}
+            compact ? 'h-9 px-2.5' : 'h-11 px-3'
+          } shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#12151C] flex items-center justify-between gap-2`}
         >
           <div className="relative flex-1 max-w-[220px]">
             <select
               aria-label="源语言"
               value={sourceLang}
               onChange={(e) => setSourceLang(e.target.value as LangCode)}
-              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-white/[0.06] text-slate-100 transition-colors cursor-pointer"
+              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-slate-200/60 text-slate-900 dark:hover:bg-white/[0.06] dark:text-slate-100 transition-colors cursor-pointer"
             >
-              <option value="auto" className="bg-[#151820] text-slate-100">
+              <option value="auto" className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
                 {inputText.trim()
                   ? `自动检测 · ${getLangName(effectiveSourceLang)}`
                   : '自动检测'}
               </option>
               {LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code} className="bg-[#151820] text-slate-100">
+                <option key={lang.code} value={lang.code} className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
                   {lang.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
           </div>
 
           <button
             type="button"
             onClick={handleSwapLanguages}
             title="互换语言"
-            className="p-1.5 rounded-lg text-slate-300 hover:text-[#22D3EE] hover:bg-[#06B6D4]/14 transition-all active:scale-95"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/12 dark:text-slate-300 dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/14 transition-all active:scale-95"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>
@@ -382,46 +476,60 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
               aria-label="目标语言"
               value={targetLang}
               onChange={(e) => setTargetLang(e.target.value as ConcreteLang)}
-              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-white/[0.06] text-slate-100 transition-colors cursor-pointer"
+              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-slate-200/60 text-slate-900 dark:hover:bg-white/[0.06] dark:text-slate-100 transition-colors cursor-pointer"
             >
               {LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code} className="bg-[#151820] text-slate-100">
+                <option key={lang.code} value={lang.code} className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
                   {lang.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 
         {/* Dual Panes */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-2 @xl:grid-cols-2 @xl:grid-rows-1 divide-y @xl:divide-y-0 @xl:divide-x divide-white/[0.08]">
+        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-2 @xl:grid-cols-2 @xl:grid-rows-1 divide-y @xl:divide-y-0 @xl:divide-x divide-slate-200/90 dark:divide-white/[0.08]">
           {/* Input Pane */}
           <div className="flex flex-col min-h-0">
             <div className="relative flex-1 min-h-0 flex">
               <textarea
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
+                onCompositionStart={() => setIsComposing(true)}
+                onCompositionEnd={(e) => {
+                  setIsComposing(false)
+                  setInputText(e.currentTarget.value)
+                }}
+                onBlur={() => {
+                  if (!isComposing && !isLoading) {
+                    commitHistoryRecord(pendingRecord)
+                  }
+                }}
                 placeholder="输入文本…"
                 autoFocus={autoFocusInput}
                 className={`flex-1 w-full ${
-                  compact ? 'p-3.5 pr-9 text-[14.5px]' : 'p-5 pr-10 text-[15.5px]'
-                } bg-transparent resize-none leading-relaxed text-slate-100 placeholder:text-[#8695AC] focus:outline-none`}
+                  compact
+                    ? 'px-3 py-1.5 pr-8 text-[13.5px] leading-snug'
+                    : 'p-5 pr-10 text-[15.5px] leading-relaxed'
+                } bg-transparent resize-none text-slate-900 placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-[#8695AC] focus:outline-none`}
               />
               {inputText && (
                 <button
                   type="button"
                   onClick={() => setInputText('')}
                   title="清空"
-                  className="absolute top-2.5 right-2.5 p-1 rounded-lg text-[#8695AC] hover:text-[#FB7185] hover:bg-[#F43F5E]/14 transition-colors"
+                  className={`absolute ${
+                    compact ? 'top-1.5 right-1.5' : 'top-2.5 right-2.5'
+                  } p-1 rounded-lg text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/14 transition-colors`}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            <div className={`${compact ? 'h-8 px-3' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
-              <span className="text-[11px] font-mono text-[#8695AC] tabular-nums">
+            <div className={`${compact ? 'h-6 px-2.5' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
+              <span className="text-[11px] font-mono text-slate-600 dark:text-[#8695AC] tabular-nums">
                 {inputText.length > 0 ? inputText.length : ''}
               </span>
               <button
@@ -429,7 +537,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                 onClick={() => handleSpeak(inputText, effectiveSourceLang)}
                 disabled={!inputText.trim()}
                 title="朗读"
-                className="p-1 rounded-lg text-[#8695AC] hover:text-[#22D3EE] hover:bg-[#06B6D4]/12 disabled:opacity-0 transition-all"
+                className="p-1 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 disabled:opacity-0 transition-all"
               >
                 <Volume2 className="w-3.5 h-3.5" />
               </button>
@@ -437,19 +545,19 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
           </div>
 
           {/* Output Pane */}
-          <div className="flex flex-col min-h-0 bg-[#12151C]/75">
-            <div className={`flex-1 min-h-0 ${compact ? 'p-3.5' : 'p-5'} overflow-y-auto`}>
+          <div className="flex flex-col min-h-0 bg-slate-50/75 dark:bg-[#12151C]/75">
+            <div className={`flex-1 min-h-0 ${compact ? 'px-3 py-1.5' : 'p-5'} overflow-y-auto`}>
               {translatedText ? (
-                <div className="space-y-2.5">
+                <div className="space-y-2">
                   <p
                     className={`${
-                      compact ? 'text-[14.5px]' : 'text-[15.5px]'
-                    } leading-relaxed text-slate-100 whitespace-pre-wrap select-text`}
+                      compact ? 'text-[13.5px] leading-snug' : 'text-[15.5px] leading-relaxed'
+                    } text-slate-900 dark:text-slate-100 whitespace-pre-wrap select-text`}
                   >
                     {translatedText}
                   </p>
                   {phoneticText && (
-                    <p className="text-[12px] text-slate-400 font-mono leading-relaxed pt-2 border-t border-white/[0.08]">
+                    <p className="text-[12px] text-slate-600 dark:text-slate-400 font-mono leading-relaxed pt-2 border-t border-slate-200/90 dark:border-white/[0.08]">
                       {phoneticText}
                     </p>
                   )}
@@ -457,16 +565,16 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
               ) : (
                 <span
                   className={`${
-                    compact ? 'text-[14.5px]' : 'text-[15.5px]'
-                  } text-[#8695AC] select-none`}
+                    compact ? 'text-[13.5px] leading-snug' : 'text-[15.5px] leading-relaxed'
+                  } text-slate-500 dark:text-[#8695AC] select-none`}
                 >
                   {isLoading ? '翻译中…' : '译文'}
                 </span>
               )}
             </div>
 
-            <div className={`${compact ? 'h-8 px-3' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
-              <span className="text-[11px] text-[#22D3EE]">
+            <div className={`${compact ? 'h-6 px-2.5' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
+              <span className="text-[11px] text-[#155E75] dark:text-[#22D3EE]">
                 {isLoading && translatedText ? '更新中…' : ''}
               </span>
 
@@ -479,7 +587,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   type="button"
                   onClick={() => handleSpeak(translatedText, targetLang)}
                   title="朗读"
-                  className="p-1 rounded-lg text-[#8695AC] hover:text-[#22D3EE] hover:bg-[#06B6D4]/12 transition-colors"
+                  className="p-1 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 transition-colors"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                 </button>
@@ -487,12 +595,12 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   type="button"
                   onClick={handleCopy}
                   title="复制"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11.5px] font-medium text-slate-200 hover:text-[#22D3EE] hover:bg-[#06B6D4]/12 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11.5px] font-medium text-slate-700 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-slate-200 dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 transition-colors"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3 h-3 text-[#22D3EE]" />
-                      <span className="text-[#22D3EE]">已复制</span>
+                      <Check className="w-3 h-3 text-[#155E75] dark:text-[#22D3EE]" />
+                      <span className="text-[#155E75] dark:text-[#22D3EE]">已复制</span>
                     </>
                   ) : (
                     <>
@@ -507,70 +615,129 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
         </div>
       </div>
 
-      {/* Persistent Translation History Panel */}
-      <div
-        className={`shrink-0 flex flex-col ${
-          compact
-            ? 'px-3 py-2'
-            : embedded
-              ? 'h-[150px] px-4 py-3'
-              : 'h-[185px] px-4 py-3'
-        } ${
-          embedded
-            ? 'border-t border-white/[0.08] bg-[#12151C]/60'
-            : 'rounded-2xl bg-[#151820] border border-white/[0.10] shadow-2xs'
-        }`}
-      >
-        <div className={`shrink-0 flex items-center justify-between ${compact ? 'mb-1.5' : 'mb-2'}`}>
-          <span className="text-[12px] font-medium text-slate-300 select-none">
-            翻译历史
-          </span>
-          <button
-            type="button"
-            onClick={clearHistory}
-            disabled={history.length === 0}
-            title="清空本地历史记录"
-            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-[#8695AC] hover:text-[#FB7185] hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-          >
-            <Trash2 className="w-3 h-3" />
-            <span>清空</span>
-          </button>
-        </div>
-
-        {history.length === 0 ? (
-          <div className={`flex-1 flex items-center justify-center ${compact ? 'py-1.5' : ''}`}>
-            <span className="text-[12px] text-[#8695AC] select-none">暂无记录</span>
-          </div>
-        ) : (
+      {/* Persistent Translation History Panel (Collapsible Drawer in 4-Grid Compact Mode) */}
+      {(() => {
+        const isHistoryExpanded = !compact || historyDrawerOpen
+        return (
           <div
-            className={`grid grid-cols-1 @lg:grid-cols-2 gap-2 content-start overflow-y-auto pr-0.5 ${
-              compact ? 'max-h-[68px]' : 'flex-1 min-h-0'
+            className={`shrink-0 flex flex-col overflow-hidden ${
+              compact
+                ? `transition-[height] duration-200 ease-out ${
+                    isHistoryExpanded ? 'h-[76px]' : 'h-8'
+                  }`
+                : embedded
+                  ? 'h-[150px] px-4 py-3'
+                  : 'h-[185px] px-4 py-3'
+            } ${
+              embedded
+                ? 'border-t border-slate-200/90 bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#12151C]/60'
+                : 'rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
             }`}
           >
-            {history.slice(0, compact ? 4 : 6).map((item) => (
+            <div
+              className={`shrink-0 flex items-center justify-between ${
+                compact ? 'h-8 px-2.5' : 'mb-2'
+              }`}
+            >
+              {compact ? (
+                <button
+                  type="button"
+                  onClick={() => setHistoryDrawerOpen((v) => !v)}
+                  aria-expanded={isHistoryExpanded}
+                  className="flex-1 min-w-0 h-full flex items-center gap-1.5 text-left text-[12px] font-medium text-slate-700 hover:text-[#155E75] dark:text-slate-300 dark:hover:text-[#22D3EE] transition-colors select-none"
+                >
+                  <span>翻译历史</span>
+                  {history.length > 0 && (
+                    <span className="font-mono text-[10.5px] text-slate-600 dark:text-[#8695AC]">
+                      ({history.length})
+                    </span>
+                  )}
+                  <ChevronUp
+                    className={`w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] transition-transform duration-200 ${
+                      isHistoryExpanded ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              ) : (
+                <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300 select-none">
+                  翻译历史
+                </span>
+              )}
+
               <button
-                key={item.id}
                 type="button"
-                onClick={() => {
-                  setSourceLang(item.from)
-                  setTargetLang(item.to)
-                  setInputText(item.sourceText)
-                }}
-                className={`text-left ${
-                  compact ? 'px-2.5 py-1.5' : 'px-3 py-2'
-                } rounded-lg bg-[#1A1E28] hover:bg-[#202532] border border-white/[0.08] hover:border-[#22D3EE]/40 transition-colors flex items-center justify-between gap-3`}
+                onClick={clearHistory}
+                disabled={history.length === 0}
+                title="清空本地历史记录"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors shrink-0"
               >
-                <span className="text-[12.5px] text-slate-200 truncate flex-1">
-                  {item.sourceText}
-                </span>
-                <span className="text-[12.5px] text-[#22D3EE] truncate flex-1 text-right">
-                  {item.translatedText}
-                </span>
+                <Trash2 className="w-3 h-3" />
+                <span>清空</span>
               </button>
-            ))}
+            </div>
+
+            {isHistoryExpanded && (
+              <div className={`flex-1 min-h-0 flex flex-col ${compact ? 'px-2.5 pb-2 pt-0.5' : ''}`}>
+                {history.length === 0 ? (
+                  <div className="flex-1 flex items-center justify-center">
+                    <span className="text-[12px] text-slate-600 dark:text-[#8695AC] select-none">
+                      暂无记录
+                    </span>
+                  </div>
+                ) : (
+                  <div
+                    className={`flex-1 min-h-0 grid grid-cols-2 ${
+                      compact ? 'gap-1.5' : 'gap-2'
+                    } content-start overflow-y-auto pr-0.5`}
+                  >
+                    {history.slice(0, 6).map((item) => {
+                      const isItemCopied = copiedHistoryId === item.id
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => handleCopyHistoryItem(item)}
+                          title={`点击复制译文：${item.translatedText}`}
+                          aria-label={`复制译文 ${item.translatedText}`}
+                          className={`min-w-0 text-left ${
+                            compact ? 'h-8 px-2 gap-2' : 'px-3 py-2 gap-3'
+                          } rounded-lg border transition-colors flex items-center justify-between ${
+                            isItemCopied
+                              ? 'bg-[#06B6D4]/10 border-[#0E7490] dark:bg-[#06B6D4]/14 dark:border-[#22D3EE]/60'
+                              : 'bg-slate-50 hover:bg-slate-100 border-[#7B8B9E]/75 hover:border-[#0E7490] dark:bg-[#1A1E28] dark:hover:bg-[#202532] dark:border-white/[0.08] dark:hover:border-[#22D3EE]/40'
+                          }`}
+                        >
+                          <span
+                            className={`${
+                              compact ? 'text-[12px]' : 'text-[12.5px]'
+                            } text-slate-800 dark:text-slate-200 truncate flex-1 min-w-0`}
+                          >
+                            {item.sourceText}
+                          </span>
+                          {isItemCopied ? (
+                            <span className="inline-flex items-center justify-end gap-1 text-[11.5px] font-medium text-[#155E75] dark:text-[#22D3EE] shrink-0">
+                              <Check className="w-3 h-3" />
+                              <span>已复制</span>
+                            </span>
+                          ) : (
+                            <span
+                              className={`${
+                                compact ? 'text-[12px]' : 'text-[12.5px]'
+                              } text-[#155E75] dark:text-[#22D3EE] truncate flex-1 min-w-0 text-right`}
+                            >
+                              {item.translatedText}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        )
+      })()}
     </div>
   )
 }
