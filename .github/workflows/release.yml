@@ -66,7 +66,13 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: '棱镜工具集 ${{ github.ref_name }}'
-          releaseBody: '请根据操作系统选择对应的安装包下载使用（Windows `.exe` / macOS `.dmg`）。'
+          releaseBody: |
+            请根据操作系统选择对应的安装包下载使用（Windows `.exe` / macOS `.dmg`）。
+
+            > **macOS 首次打开提示「已损坏」解决方法**：由于未配置 Apple 开发者签名证书，将「棱镜工具集.app」拖入应用程序文件夹后，在终端执行一次以下命令即可正常打开：
+            > ```bash
+            > xattr -cr /Applications/棱镜工具集.app
+            > ```
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
