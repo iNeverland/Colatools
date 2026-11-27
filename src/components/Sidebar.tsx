@@ -80,7 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   theme = 'dark',
   onToggleTheme,
 }) => {
-  const themeToggleLabel = theme === 'dark' ? '切换到浅色模式' : '切换到深色模式'
+  const themeToggleLabel = theme === 'dark' ? '浅色模式' : '深色模式'
   const ThemeIcon = theme === 'dark' ? Sun : Moon
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [highlightedIdx, setHighlightedIdx] = useState<number>(0)
@@ -226,33 +226,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onToolPointerDown?.(tool.id, e)
           }}
           onClick={() => onSelectTool(tool.id)}
-          title={isMultiView ? `${tool.name}（可拖入右侧栏位）` : tool.name}
-          className={`w-full flex items-center gap-2.5 pl-2.5 pr-9 py-2 rounded-lg text-left transition-all duration-150 ${
+          title={isMultiView ? `${tool.name}（可拖入右侧窗格）` : tool.name}
+          className={`w-full flex items-center gap-2.5 pl-2 pr-9 py-1.5 rounded-lg text-left transition-all duration-150 ${
             isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
           } ${
-            isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/40 dark:ring-white/40 ' : ''
+            isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
           }${
             isActive
-              ? 'bg-white text-neutral-950 shadow-xs ring-1 ring-neutral-300 font-medium dark:bg-[#18181C] dark:text-white dark:shadow-2xs dark:ring-white/[0.14]'
+              ? 'bg-white text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.08] font-medium dark:bg-white/[0.08] dark:text-white dark:shadow-none dark:ring-white/[0.10]'
               : isKeyboardFocused
-                ? 'bg-white/90 text-neutral-950 ring-1 ring-[#0E7490]/60 dark:bg-[#151519] dark:text-neutral-100 dark:ring-[#22D3EE]/45'
-                : 'text-neutral-700 hover:bg-neutral-200/65 hover:text-neutral-950 dark:text-neutral-300 dark:hover:bg-white/[0.05] dark:hover:text-white'
+                ? 'bg-white/90 text-neutral-950 ring-1 ring-[#0891B2]/55 dark:bg-white/[0.05] dark:text-neutral-100 dark:ring-[#22D3EE]/45'
+                : 'text-neutral-600 hover:bg-neutral-200/60 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.05] dark:hover:text-neutral-100'
           }`}
         >
           <span
-            className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+            className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 transition-colors ${
               isActive
                 ? tool.accentClass
-                : 'bg-white text-neutral-600 ring-1 ring-neutral-300/90 dark:bg-[#141417] dark:text-neutral-400 dark:ring-white/[0.08]'
+                : 'bg-white/90 text-neutral-500 ring-1 ring-black/[0.06] dark:bg-white/[0.04] dark:text-neutral-400 dark:ring-white/[0.07]'
             }`}
           >
-            <Icon className="w-4 h-4" strokeWidth={2} />
+            <Icon className="w-3.5 h-3.5" strokeWidth={2} />
           </span>
 
-          <span className="flex-1 text-[13.5px] truncate">
+          <span className="flex-1 text-[13px] truncate">
             <HighlightedText text={tool.name} query={searchQuery} />
           </span>
         </button>
+
+        {tool.shortcutHint && (
+          <span className="pointer-events-none absolute right-2.5 text-[10.5px] font-mono text-neutral-400 dark:text-neutral-500 transition-opacity group-hover:opacity-0 group-focus-within:opacity-0">
+            {tool.shortcutHint}
+          </span>
+        )}
 
         <button
           type="button"
@@ -261,12 +267,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             e.stopPropagation()
             onTogglePin(tool.id)
           }}
-          title={isPinned ? '取消顶置' : '顶置'}
-          aria-label={isPinned ? `取消顶置${tool.name}` : `顶置${tool.name}`}
-          className={`absolute right-1.5 p-1.5 rounded-md transition-all opacity-0 pointer-events-none group-hover:opacity-85 group-hover:pointer-events-auto hover:!opacity-100 focus-visible:opacity-100 focus-visible:pointer-events-auto ${
+          title={isPinned ? '取消置顶' : '置顶'}
+          aria-label={isPinned ? `取消置顶${tool.name}` : `置顶${tool.name}`}
+          className={`absolute right-1.5 p-1 rounded-md transition-all opacity-0 pointer-events-none group-hover:opacity-90 group-hover:pointer-events-auto hover:!opacity-100 focus-visible:opacity-100 focus-visible:pointer-events-auto ${
             isPinned
-              ? 'text-[#0E7490] hover:text-neutral-900 hover:bg-neutral-200/70 dark:text-[#22D3EE] dark:hover:text-white dark:hover:bg-white/[0.08]'
-              : 'text-neutral-500 hover:text-neutral-900 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08]'
+              ? 'text-[#0891B2] hover:text-neutral-900 hover:bg-neutral-200/70 dark:text-[#22D3EE] dark:hover:text-white dark:hover:bg-white/[0.08]'
+              : 'text-neutral-400 hover:text-neutral-900 hover:bg-neutral-200/70 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.08]'
           }`}
         >
           <Pin className={`w-3.5 h-3.5 ${isPinned ? 'fill-current' : ''}`} />
@@ -303,14 +309,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         }}
         onClick={() => onSelectTool(tool.id)}
         aria-label={tool.name}
-        className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center transition-all duration-150 ${
+        className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center transition-all duration-150 ${
           isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
         } ${
-          isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/40 dark:ring-white/40 ' : ''
+          isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
         }${
           isActive
-            ? `${tool.accentClass} shadow-2xs`
-            : 'bg-white text-neutral-700 ring-1 ring-neutral-300/90 hover:bg-neutral-50 hover:text-neutral-950 dark:bg-[#141417] dark:text-neutral-300 dark:ring-white/[0.08] dark:hover:bg-white/[0.07] dark:hover:text-white'
+            ? `${tool.accentClass}`
+            : 'text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-white'
         }`}
       >
         <Icon className="w-4 h-4" strokeWidth={2} />
@@ -334,26 +340,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
 
     return (
-      <aside className="w-[60px] shrink-0 h-full flex flex-col items-center bg-[#F4F4F5] dark:bg-[#09090B] border-r border-neutral-200 dark:border-white/[0.08] select-none transition-[width] duration-200 ease-out">
+      <aside className="w-[54px] shrink-0 h-full flex flex-col items-center bg-[#F1F3F6] dark:bg-[#0D0D10] border-r border-neutral-200/80 dark:border-white/[0.07] select-none transition-[width] duration-200 ease-out">
         {/* Collapsed Top Bar: Expand Button */}
-        <div className="h-12 w-full flex items-center justify-center shrink-0">
+        <div className="h-11 w-full flex items-center justify-center shrink-0">
           {onToggleCollapse ? (
             <button
               type="button"
               onClick={onToggleCollapse}
               title="展开侧边栏"
               aria-label="展开侧边栏"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
             >
               <PanelLeftOpen className="w-4 h-4" />
             </button>
           ) : (
-            <AppLogo size={26} className="rounded-md" />
+            <AppLogo size={24} className="rounded-md" />
           )}
         </div>
 
         {/* Quick Search Trigger */}
-        <div className="pb-3 flex justify-center w-full">
+        <div className="pb-2.5 flex justify-center w-full">
           <button
             type="button"
             onClick={() => {
@@ -362,32 +368,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 searchInputRef.current?.focus()
               }, 80)
             }}
-            title="搜索工具 (⌘K)"
-            aria-label="展开并搜索工具"
-            className="w-9 h-9 rounded-lg bg-white border border-neutral-300 text-neutral-600 hover:text-neutral-950 hover:border-neutral-500 dark:bg-[#141417] dark:border-white/[0.12] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 flex items-center justify-center transition-colors shadow-2xs dark:shadow-none"
+            title="搜索 (⌘K)"
+            aria-label="搜索工具"
+            className="w-8 h-8 rounded-lg bg-white border border-neutral-200/90 text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/20 flex items-center justify-center transition-colors"
           >
-            <Search className="w-4 h-4" />
+            <Search className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div className="w-7 h-px bg-neutral-200 dark:bg-white/[0.08] mb-1.5 shrink-0" />
+        <div className="w-6 h-px bg-neutral-200/80 dark:bg-white/[0.07] mb-1.5 shrink-0" />
 
         {/* Compact Tool Icons */}
         <nav
-          className="flex-1 w-full overflow-y-auto pt-1.5 px-2 pb-4 flex flex-col items-center gap-2"
+          className="flex-1 w-full overflow-y-auto pt-1 px-2 pb-4 flex flex-col items-center gap-1.5"
           onScroll={() => setCollapsedTooltip(null)}
           aria-label="工具导航"
         >
           {allPinned.map((tool) => renderCollapsedToolIcon(tool))}
           {allPinned.length > 0 && allUnpinned.length > 0 && (
-            <div className="w-5 h-px bg-neutral-200 dark:bg-white/[0.08] my-0.5 shrink-0" />
+            <div className="w-5 h-px bg-neutral-200/80 dark:bg-white/[0.07] my-0.5 shrink-0" />
           )}
           {allUnpinned.map((tool) => renderCollapsedToolIcon(tool))}
         </nav>
 
         {/* Bottom Theme Toggle (Collapsed) */}
         {onToggleTheme && (
-          <div className="w-full py-2.5 border-t border-neutral-200 dark:border-white/[0.08] flex justify-center shrink-0">
+          <div className="w-full py-2 border-t border-neutral-200/80 dark:border-white/[0.07] flex justify-center shrink-0">
             <button
               type="button"
               onClick={onToggleTheme}
@@ -397,7 +403,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onBlur={() => setCollapsedTooltip(null)}
               title={themeToggleLabel}
               aria-label={themeToggleLabel}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
             >
               <ThemeIcon className="w-4 h-4" />
             </button>
@@ -412,8 +418,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               style={{ top: collapsedTooltip.top, left: collapsedTooltip.left }}
               className="fixed z-50 -translate-y-1/2 pointer-events-none select-none flex items-center"
             >
-              <span className="w-2 h-2 -mr-1 rotate-45 bg-white border-l border-b border-neutral-300 dark:bg-[#18181C] dark:border-white/[0.14]" />
-              <span className="relative px-2.5 py-1 rounded-md bg-white border border-neutral-300 text-[12px] font-medium text-neutral-900 shadow-lg dark:bg-[#18181C] dark:border-white/[0.14] dark:text-neutral-100 whitespace-nowrap">
+              <span className="w-2 h-2 -mr-1 rotate-45 bg-white border-l border-b border-neutral-200 dark:bg-[#16161B] dark:border-white/[0.12]" />
+              <span className="relative px-2 py-1 rounded-md bg-white border border-neutral-200 text-[12px] font-medium text-neutral-900 shadow-lg dark:bg-[#16161B] dark:border-white/[0.12] dark:text-neutral-100 whitespace-nowrap">
                 {collapsedTooltip.label}
               </span>
             </div>,
@@ -426,15 +432,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside
       style={{ width }}
-      className={`relative shrink-0 h-full flex flex-col bg-[#F4F4F5] dark:bg-[#09090B] border-r border-neutral-200 dark:border-white/[0.08] select-none ${
+      className={`relative shrink-0 h-full flex flex-col bg-[#F1F3F6] dark:bg-[#0D0D10] border-r border-neutral-200/80 dark:border-white/[0.07] select-none ${
         isResizing ? '' : 'transition-[width] duration-200 ease-out'
       }`}
     >
       {/* Desktop Window Header + App Identity */}
-      <div className="h-12 px-3 shrink-0 flex items-center justify-between gap-2">
+      <div className="h-11 px-3 shrink-0 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <AppLogo size={24} className="rounded-md" />
-          <span className="text-[13.5px] font-semibold tracking-tight text-neutral-950 dark:text-neutral-100 truncate">
+          <AppLogo size={22} className="rounded-md" />
+          <span className="text-[13px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
             棱镜工具集
           </span>
         </div>
@@ -445,7 +451,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onToggleCollapse}
             title="收起侧边栏"
             aria-label="收起侧边栏"
-            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors shrink-0"
+            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors shrink-0"
           >
             <PanelLeftClose className="w-4 h-4" />
           </button>
@@ -453,9 +459,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Top Search Bar */}
-      <div className="px-3 pb-3">
+      <div className="px-2.5 pb-2.5">
         <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 absolute left-2.5 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-2.5 pointer-events-none" />
           <input
             ref={searchInputRef}
             type="text"
@@ -464,7 +470,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onKeyDown={handleSearchKeyDown}
             placeholder="搜索…"
             aria-label="搜索工具"
-            className="w-full pl-8 pr-11 py-1.5 text-[13px] rounded-lg bg-white text-neutral-900 placeholder:text-neutral-500 border border-neutral-300 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#0E7490]/20 focus:border-[#0E7490] dark:bg-[#141417] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:border-white/[0.12] dark:shadow-none dark:focus:ring-[#22D3EE]/25 dark:focus:border-[#22D3EE]/70 transition-all"
+            className="w-full h-8 pl-8 pr-11 text-[12.5px] rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 border border-neutral-200/90 focus:outline-none focus:ring-1 focus:ring-[#0891B2]/35 focus:border-[#0891B2] dark:bg-white/[0.04] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:border-white/[0.08] dark:focus:ring-[#22D3EE]/30 dark:focus:border-[#22D3EE]/60 transition-all"
           />
           {searchQuery ? (
             <button
@@ -474,12 +480,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 searchInputRef.current?.focus()
               }}
               aria-label="清空搜索"
-              className="absolute right-2 p-0.5 rounded text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white transition-colors"
+              className="absolute right-2 p-0.5 rounded text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="absolute right-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-neutral-600 bg-neutral-100 rounded border border-neutral-300 dark:text-neutral-400 dark:bg-[#1C1C21] dark:border-white/[0.10] pointer-events-none">
+            <kbd className="absolute right-2 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-neutral-500 bg-neutral-100 rounded border border-neutral-200 dark:text-neutral-400 dark:bg-white/[0.06] dark:border-white/[0.08] pointer-events-none">
               <Command className="w-2.5 h-2.5" />K
             </kbd>
           )}
@@ -487,66 +493,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation List */}
-      <nav className="flex-1 overflow-y-auto px-2.5 pb-4 space-y-4" aria-label="工具导航">
+      <nav className="flex-1 overflow-y-auto px-2 pb-3 space-y-3" aria-label="工具导航">
         {orderedTools.length > 0 ? (
           <>
-            {/* 顶置 Section */}
-            {(!normalizedQuery || pinnedTools.length > 0) && (
+            {/* 置顶 Section */}
+            {pinnedTools.length > 0 && (
               <div>
-                <div className="px-2 pb-1.5 flex items-center justify-between text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                  <span>顶置</span>
-                  {pinnedTools.length > 0 && (
-                    <span className="font-mono text-[10.5px] text-neutral-500 dark:text-neutral-400">
-                      {pinnedTools.length}
-                    </span>
-                  )}
+                <div className="px-2 pb-1 text-[10.5px] font-medium tracking-wider uppercase text-neutral-400 dark:text-neutral-500">
+                  置顶
                 </div>
-                {pinnedTools.length > 0 ? (
-                  <div className="space-y-1">
-                    {pinnedTools.map((tool, idx) => renderToolRow(tool, idx, true))}
-                  </div>
-                ) : (
-                  <div className="px-2.5 py-2 rounded-lg border border-dashed border-neutral-300 dark:border-white/[0.10] text-[11.5px] text-neutral-500 dark:text-neutral-400 text-center">
-                    暂无顶置
-                  </div>
-                )}
+                <div className="space-y-0.5">
+                  {pinnedTools.map((tool, idx) => renderToolRow(tool, idx, true))}
+                </div>
               </div>
             )}
 
-            {/* 全部 Section */}
-            {(!normalizedQuery || unpinnedTools.length > 0) && (
+            {/* 工具 Section */}
+            {unpinnedTools.length > 0 && (
               <div>
-                <div className="px-2 pb-1.5 flex items-center justify-between text-[11px] font-medium text-neutral-500 dark:text-neutral-400">
-                  <span>全部</span>
-                  {unpinnedTools.length > 0 && (
-                    <span className="font-mono text-[10.5px] text-neutral-500 dark:text-neutral-400">
-                      {unpinnedTools.length}
-                    </span>
-                  )}
-                </div>
-                {unpinnedTools.length > 0 ? (
-                  <div className="space-y-1">
-                    {unpinnedTools.map((tool, idx) =>
-                      renderToolRow(tool, pinnedTools.length + idx, false)
-                    )}
-                  </div>
-                ) : (
-                  <div className="px-2.5 py-2 rounded-lg border border-dashed border-neutral-300 dark:border-white/[0.10] text-[11.5px] text-neutral-500 dark:text-neutral-400 text-center">
-                    已全部顶置
+                {pinnedTools.length > 0 && (
+                  <div className="px-2 pb-1 text-[10.5px] font-medium tracking-wider uppercase text-neutral-400 dark:text-neutral-500">
+                    工具
                   </div>
                 )}
+                <div className="space-y-0.5">
+                  {unpinnedTools.map((tool, idx) =>
+                    renderToolRow(tool, pinnedTools.length + idx, false)
+                  )}
+                </div>
               </div>
             )}
           </>
         ) : (
           <div className="px-3 py-8 text-center">
-            <p className="text-[12.5px] text-neutral-600 dark:text-neutral-400">无匹配工具</p>
+            <p className="text-[12px] text-neutral-500 dark:text-neutral-400">无匹配结果</p>
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className="mt-2 text-[12px] font-medium text-[#0E7490] dark:text-[#22D3EE] hover:underline"
+              className="mt-1.5 text-[12px] font-medium text-[#0891B2] dark:text-[#22D3EE] hover:underline"
             >
-              清除搜索
+              重置
             </button>
           </div>
         )}
@@ -554,15 +540,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Bottom-Left Theme Mode Toggle */}
       {onToggleTheme && (
-        <div className="shrink-0 px-2.5 py-2 border-t border-neutral-200 dark:border-white/[0.08] flex items-center justify-start">
+        <div className="shrink-0 h-10 px-2.5 border-t border-neutral-200/80 dark:border-white/[0.07] flex items-center justify-between">
           <button
             type="button"
             onClick={onToggleTheme}
             title={themeToggleLabel}
             aria-label={themeToggleLabel}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11.5px] text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
           >
-            <ThemeIcon className="w-4 h-4" />
+            <ThemeIcon className="w-3.5 h-3.5" />
+            <span>{themeToggleLabel}</span>
           </button>
         </div>
       )}

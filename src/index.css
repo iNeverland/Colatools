@@ -21,7 +21,7 @@
     height: 100%;
     overflow: hidden;
     color-scheme: light;
-    background-color: #FAFAFA;
+    background-color: #F7F8FA;
     color: #111113;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -32,7 +32,7 @@
   html.dark body,
   html.dark #root {
     color-scheme: dark;
-    background-color: #0B0B0D;
+    background-color: #09090B;
     color: #F4F4F5;
   }
 
@@ -42,20 +42,20 @@
 
   button:focus-visible,
   select:focus-visible {
-    outline: 2px solid #0E7490;
-    outline-offset: 2px;
+    outline: 1.5px solid #0891B2;
+    outline-offset: 1px;
   }
 
   html.dark button:focus-visible,
   html.dark select:focus-visible {
-    outline: 2px solid #22D3EE;
+    outline: 1.5px solid #22D3EE;
   }
 }
 
 /* Subtle native-feeling scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -63,18 +63,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 24, 27, 0.22);
+  background: rgba(24, 24, 27, 0.16);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(14, 116, 144, 0.55);
+  background: rgba(8, 145, 178, 0.45);
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.14);
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.48);
+  background: rgba(34, 211, 238, 0.42);
 }

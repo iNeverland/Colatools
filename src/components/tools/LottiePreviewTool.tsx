@@ -450,7 +450,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
           embedded
             ? 'bg-transparent'
-            : 'rounded-2xl bg-white border border-neutral-200 shadow-xs dark:bg-[#141417] dark:border-white/[0.10] dark:shadow-2xs'
+            : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
         <input
@@ -459,44 +459,44 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
           accept=".json,.lottie,application/json"
           onChange={handleFileInputChange}
           className="hidden"
-          aria-label="选择 Lottie 动画文件"
+          aria-label="选择 Lottie 文件"
         />
 
         {/* Top Source Bar: File Picker + URL Loader */}
         <div
-          className={`shrink-0 border-b border-neutral-200 dark:border-white/[0.08] flex flex-wrap items-center gap-2 ${
-            compact ? 'px-3 py-2' : 'px-4 py-2.5'
+          className={`shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex flex-wrap items-center gap-2 ${
+            compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-colors shrink-0 ${
-              compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12.5px]'
+            className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors shrink-0 ${
+              compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>打开文件</span>
+            <span>打开</span>
           </button>
 
-          <form onSubmit={handleLoadUrl} className="flex-1 min-w-[170px] flex items-center gap-1.5">
+          <form onSubmit={handleLoadUrl} className="flex-1 min-w-[160px] flex items-center gap-1.5">
             <div className="relative flex-1 min-w-0 flex items-center">
-              <Link2 className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 absolute left-2.5 pointer-events-none" />
+              <Link2 className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-2.5 pointer-events-none" />
               <input
                 type="url"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="粘贴 .json 或 .lottie 链接…"
-                aria-label="Lottie 动画 URL"
-                className={`w-full pl-8 pr-2.5 rounded-lg bg-neutral-50 border border-neutral-300 text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-none focus:border-[#0E7490] focus:ring-2 focus:ring-[#0E7490]/15 dark:bg-[#0F0F12] dark:border-white/[0.12] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:bg-[#0F0F12] dark:focus:border-[#22D3EE]/70 dark:focus:ring-[#22D3EE]/15 transition-all ${
-                  compact ? 'py-1 text-[12px]' : 'py-1.5 text-[12.5px]'
+                placeholder="输入 .json / .lottie 链接…"
+                aria-label="动画 URL"
+                className={`w-full pl-8 pr-2.5 rounded-lg bg-white border border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/25 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-[#22D3EE]/60 dark:focus:ring-[#22D3EE]/20 transition-all ${
+                  compact ? 'py-1 text-[12px]' : 'py-1.5 text-[12px]'
                 }`}
               />
             </div>
             <button
               type="submit"
-              className={`rounded-lg font-medium bg-neutral-100 hover:bg-neutral-200/80 text-neutral-800 border border-neutral-300 dark:bg-[#1C1C21] dark:hover:bg-[#26262C] dark:text-neutral-200 dark:border-white/[0.10] transition-colors shrink-0 ${
-                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12.5px]'
+              className={`rounded-lg font-medium bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] dark:text-neutral-200 dark:border-white/[0.08] transition-colors shrink-0 ${
+                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
               }`}
             >
               加载
@@ -507,9 +507,9 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             <button
               type="button"
               onClick={handleClearSource}
-              title="清空当前动画"
-              aria-label="清空当前动画"
-              className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors shrink-0"
+              title="清空"
+              aria-label="清空"
+              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -518,9 +518,9 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
         {/* Error Banner */}
         {errorMsg && (
-          <div className="shrink-0 px-4 py-2 bg-[#F43F5E]/10 border-b border-[#F43F5E]/25 flex items-center justify-between gap-2 text-[12px] text-[#BE123C] dark:text-[#FDA4AF]">
+          <div className="shrink-0 px-3.5 py-2 bg-[#F43F5E]/10 border-b border-[#F43F5E]/20 flex items-center justify-between gap-2 text-[12px] text-[#BE123C] dark:text-[#FDA4AF]">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{errorMsg}</span>
             </div>
             <button
@@ -560,9 +560,9 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
               {isLoading && (
                 <div className="absolute inset-0 bg-black/20 dark:bg-black/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-                  <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/95 dark:bg-[#18181C]/95 border border-neutral-300 dark:border-white/[0.12] shadow-md text-[12.5px] font-medium text-neutral-800 dark:text-neutral-100">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#0E7490] dark:text-[#22D3EE]" />
-                    <span>正在加载动画…</span>
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-[#16161B]/95 border border-neutral-200 dark:border-white/[0.10] shadow-md text-[12px] font-medium text-neutral-800 dark:text-neutral-100">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0891B2] dark:text-[#22D3EE]" />
+                    <span>加载中…</span>
                   </div>
                 </div>
               )}
@@ -570,40 +570,42 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               {/* Floating Metadata Badge */}
               {meta && (
                 <div className="absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] pointer-events-none flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-300/90 text-[11px] font-medium text-neutral-800 shadow-2xs backdrop-blur-xs dark:bg-[#141417]/85 dark:border-white/[0.12] dark:text-neutral-200 truncate max-w-[220px]">
+                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-200 text-[11px] font-medium text-neutral-800 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-200 truncate max-w-[200px]">
                     {source.name}
                   </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-300/90 text-[11px] font-mono text-neutral-700 shadow-2xs backdrop-blur-xs dark:bg-[#141417]/85 dark:border-white/[0.12] dark:text-neutral-300">
+                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300">
                     {meta.width}×{meta.height}
-                    {meta.fps ? ` · ${meta.fps} FPS` : ''}
+                    {meta.fps ? ` · ${meta.fps}fps` : ''}
                   </span>
                 </div>
               )}
             </>
           ) : (
-            <div
-              className={`w-full max-w-md mx-4 rounded-2xl border border-dashed border-neutral-300 bg-white/90 dark:bg-[#141417]/90 dark:border-white/[0.16] backdrop-blur-xs text-center transition-colors ${
-                compact ? 'p-4' : 'p-6 sm:p-7'
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className={`group w-full max-w-sm mx-4 rounded-xl border border-dashed border-neutral-300 bg-white/85 hover:border-[#0891B2]/60 hover:bg-white dark:bg-[#111115]/85 dark:border-white/[0.14] dark:hover:border-[#22D3EE]/50 dark:hover:bg-[#16161B] backdrop-blur-xs text-center transition-all ${
+                compact ? 'p-4' : 'p-6'
               }`}
             >
-              <div className="mx-auto mb-3 w-11 h-11 rounded-xl bg-neutral-100 ring-1 ring-neutral-300 dark:bg-white/[0.06] dark:ring-white/[0.14] flex items-center justify-center text-[#0E7490] dark:text-[#22D3EE]">
+              <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20 flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] transition-transform group-hover:scale-105">
                 <Clapperboard className="w-5 h-5" />
               </div>
-              <p className={`font-semibold text-neutral-900 dark:text-white ${compact ? 'text-[13px]' : 'text-[14.5px]'}`}>
-                拖拽 `.json` 或 `.lottie` 文件到此处
+              <p className={`font-medium text-neutral-900 dark:text-white ${compact ? 'text-[12.5px]' : 'text-[13.5px]'}`}>
+                拖入或选择 .json / .lottie
               </p>
-              <p className="mt-1 text-[12px] text-neutral-600 dark:text-neutral-400">
-                基于 Lottie 官方 dotLottie WASM 引擎本地渲染，支持逐帧调试与倍速预览
+              <p className="mt-1 text-[11.5px] text-neutral-500 dark:text-neutral-400">
+                支持逐帧调试与倍速预览
               </p>
-            </div>
+            </button>
           )}
 
           {/* Drag-Over Overlay */}
           {isDraggingFile && (
-            <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-[#0E7490] bg-neutral-900/[0.06] dark:border-[#22D3EE] dark:bg-white/[0.06] backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
-              <Upload className="w-7 h-7 text-[#0E7490] dark:text-[#22D3EE] mb-2" />
-              <span className="text-[13.5px] font-semibold text-neutral-950 dark:text-white">
-                松开以预览 Lottie 动画
+            <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-[#0891B2] bg-[#0891B2]/8 dark:border-[#22D3EE] dark:bg-[#22D3EE]/8 backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
+              <Upload className="w-6 h-6 text-[#0891B2] dark:text-[#22D3EE] mb-1.5" />
+              <span className="text-[13px] font-medium text-neutral-950 dark:text-white">
+                松开加载
               </span>
             </div>
           )}
@@ -611,8 +613,8 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
         {/* Bottom Playback & Stage Controls */}
         <div
-          className={`shrink-0 border-t border-neutral-200 bg-neutral-50/95 dark:border-white/[0.08] dark:bg-[#101013] ${
-            compact ? 'px-3 py-2 space-y-1.5' : 'px-4 py-2.5 space-y-2'
+          className={`shrink-0 border-t border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] ${
+            compact ? 'px-3 py-2 space-y-1.5' : 'px-3.5 py-2 space-y-1.5'
           }`}
         >
           {/* Scrubber Bar */}
@@ -629,12 +631,12 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               onPointerCancel={handleScrubEnd}
               onChange={handleScrubChange}
               aria-label="动画帧进度条"
-              className="flex-1 h-1.5 accent-[#0E7490] dark:accent-[#22D3EE] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex-1 h-1 accent-[#0891B2] dark:accent-[#22D3EE] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             />
-            <span className="text-[11.5px] font-mono tabular-nums text-neutral-700 dark:text-neutral-300 shrink-0 min-w-[116px] text-right">
+            <span className="text-[11px] font-mono tabular-nums text-neutral-500 dark:text-neutral-400 shrink-0 min-w-[96px] text-right">
               {isLoaded
-                ? `${Math.round(currentFrame)}/${Math.max(0, totalFrames - 1)} 帧 · ${currentTimeSec.toFixed(2)}s`
-                : '0/0 帧 · 0.00s'}
+                ? `${Math.round(currentFrame)}/${Math.max(0, totalFrames - 1)} · ${currentTimeSec.toFixed(2)}s`
+                : '0/0 · 0.00s'}
             </span>
           </div>
 

@@ -38,17 +38,17 @@ export interface ToolDefinition {
 }
 
 const MONOCHROME_ACCENT_CLASS =
-  'text-[#0E7490] bg-neutral-100 ring-1 ring-neutral-900/15 dark:text-[#22D3EE] dark:bg-white/[0.08] dark:ring-white/[0.16]'
+  'text-[#0891B2] bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:text-[#22D3EE] dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20'
 
 const MONOCHROME_THEME: ToolTheme = {
   paneFocused:
-    'border-neutral-900/65 ring-2 ring-[#0E7490]/15 dark:border-white/30 dark:ring-[#22D3EE]/15',
+    'border-neutral-300 ring-1 ring-[#0891B2]/25 dark:border-white/[0.20] dark:ring-[#22D3EE]/25',
   dropHoveredEmpty:
-    'border-2 border-[#0E7490] bg-neutral-900/[0.04] ring-2 ring-[#0E7490]/15 dark:border-[#22D3EE] dark:bg-white/[0.05] dark:ring-[#22D3EE]/20',
+    'border-2 border-[#0891B2] bg-[#0891B2]/[0.04] ring-2 ring-[#0891B2]/15 dark:border-[#22D3EE] dark:bg-[#22D3EE]/[0.05] dark:ring-[#22D3EE]/20',
   dropHoveredOccupied:
-    'border-2 border-[#0E7490] ring-2 ring-[#0E7490]/15 dark:border-[#22D3EE] dark:ring-[#22D3EE]/20',
+    'border-2 border-[#0891B2] ring-2 ring-[#0891B2]/15 dark:border-[#22D3EE] dark:ring-[#22D3EE]/20',
   dropTargetEmpty:
-    'border border-dashed border-neutral-500 bg-neutral-900/[0.02] dark:border-white/30 dark:bg-white/[0.02]',
+    'border border-dashed border-neutral-400 bg-neutral-900/[0.02] dark:border-white/25 dark:bg-white/[0.02]',
 }
 
 export const TOOLS: ToolDefinition[] = [

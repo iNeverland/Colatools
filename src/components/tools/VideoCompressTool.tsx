@@ -316,7 +316,7 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
           embedded
             ? 'bg-transparent'
-            : 'rounded-2xl bg-white border border-neutral-200 shadow-xs dark:bg-[#141417] dark:border-white/[0.10] dark:shadow-2xs'
+            : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
         <input
@@ -331,29 +331,29 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
             e.target.value = ''
           }}
           className="hidden"
-          aria-label="选择需要压缩的视频"
+          aria-label="添加视频"
         />
 
         {/* Top Action Bar */}
         <div
-          className={`shrink-0 border-b border-neutral-200 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-2 ${
-            compact ? 'px-3 py-2' : 'px-4 py-2.5'
+          className={`shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex flex-wrap items-center justify-between gap-2 ${
+            compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-colors shrink-0 ${
-                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12.5px]'
+              className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors shrink-0 ${
+                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
               }`}
             >
               <Upload className="w-3.5 h-3.5" />
-              <span>选择视频</span>
+              <span>添加</span>
             </button>
 
             {/* 3-tier Quality Preset Selector */}
-            <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-neutral-100 border border-neutral-200 dark:bg-[#101013] dark:border-white/[0.10]">
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.08]">
               {VIDEO_PRESET_OPTIONS.map((opt) => {
                 const isSelected = preset === opt.id
                 return (
@@ -362,24 +362,13 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                     type="button"
                     onClick={() => handlePresetChange(opt.id)}
                     title={opt.detail}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
+                    className={`px-2 py-0.5 rounded-md text-[11.5px] font-medium transition-colors ${
                       isSelected
-                        ? 'bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:text-neutral-950 shadow-2xs'
-                        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+                        ? 'bg-[#0891B2] text-white dark:bg-[#22D3EE] dark:text-neutral-950'
+                        : 'text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
                     }`}
                   >
-                    <span>{opt.label}</span>
-                    {!compact && (
-                      <span
-                        className={`text-[10px] hidden lg:inline ${
-                          isSelected
-                            ? 'text-white/80 dark:text-neutral-950/75'
-                            : 'text-neutral-400 dark:text-neutral-500'
-                        }`}
-                      >
-                        · {opt.shortDesc}
-                      </span>
-                    )}
+                    {opt.label}
                   </button>
                 )
               })}
@@ -388,11 +377,11 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
             <button
               type="button"
               onClick={handleToggleStripAudio}
-              title={stripAudio ? '当前：移除音轨（静音输出）' : '当前：保留视频原音轨'}
+              title={stripAudio ? '移除音轨' : '保留原音轨'}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors ${
                 stripAudio
                   ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                  : 'bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 border-neutral-200 dark:bg-[#1C1C21] dark:hover:bg-[#26262C] dark:text-neutral-300 dark:border-white/[0.10]'
+                  : 'bg-white hover:bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:border-white/[0.08]'
               }`}
             >
               {stripAudio ? (
@@ -400,19 +389,19 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               ) : (
                 <Volume2 className="w-3.5 h-3.5" />
               )}
-              <span>{stripAudio ? '已静音' : '保留音频'}</span>
+              <span>{stripAudio ? '静音' : '保留音轨'}</span>
             </button>
 
             {stats.pendingOrErrorCount > 0 && (
               <button
                 type="button"
                 onClick={handleStartPending}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-[#0E7490] hover:bg-[#0C637A] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 shadow-2xs transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12.5px]'
+                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors shrink-0 ${
+                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
                 }`}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>开始压缩 ({stats.pendingOrErrorCount})</span>
+                <span>压缩 ({stats.pendingOrErrorCount})</span>
               </button>
             )}
 
@@ -420,12 +409,12 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               <button
                 type="button"
                 onClick={handleRecompressAll}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-100 hover:bg-neutral-200/80 text-neutral-800 border border-neutral-300 dark:bg-[#1C1C21] dark:hover:bg-[#26262C] dark:text-neutral-200 dark:border-white/[0.10] transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12.5px]'
+                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] dark:text-neutral-200 dark:border-white/[0.08] transition-colors shrink-0 ${
+                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
                 }`}
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>按「{getPresetLabel(preset)}」重压</span>
+                <span>重压</span>
               </button>
             )}
           </div>
@@ -436,12 +425,12 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               onClick={() => setShowFfmpegPanel((v) => !v)}
               className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors ${
                 isCheckingFfmpeg
-                  ? 'bg-neutral-100 border-neutral-200 text-neutral-600 dark:bg-white/[0.05] dark:border-white/[0.08] dark:text-neutral-300'
+                  ? 'bg-white border-neutral-200 text-neutral-500 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-400'
                   : ffmpegStatus?.available
                     ? showFfmpegPanel
                       ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-neutral-100 hover:bg-neutral-200/80 text-neutral-700 border-neutral-300 dark:bg-[#1C1C21] dark:hover:bg-[#26262C] dark:text-neutral-200 dark:border-white/[0.10]'
-                    : 'bg-amber-500/10 border-amber-500/35 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                      : 'bg-white hover:bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:border-white/[0.08]'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
               }`}
             >
               {isCheckingFfmpeg ? (
@@ -451,10 +440,10 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               )}
               <span>
                 {isCheckingFfmpeg
-                  ? '检测 FFmpeg…'
+                  ? '检测中…'
                   : ffmpegStatus?.available
-                    ? `FFmpeg ${ffmpegStatus.version ?? '就绪'}`
-                    : '未检测到 FFmpeg'}
+                    ? 'FFmpeg 就绪'
+                    : '未配置 FFmpeg'}
               </span>
             </button>
 
@@ -462,9 +451,9 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               <button
                 type="button"
                 onClick={() => videoTaskStore.clearAll()}
-                title="清空列表"
-                aria-label="清空列表"
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors"
+                title="清空"
+                aria-label="清空"
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
@@ -486,9 +475,9 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
 
         {/* Notice Banner */}
         {noticeMsg && (
-          <div className="shrink-0 px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-center justify-between gap-2 text-[12px] text-amber-800 dark:text-amber-300">
+          <div className="shrink-0 px-3.5 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-2 text-[12px] text-amber-800 dark:text-amber-300">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{noticeMsg}</span>
             </div>
             <button
@@ -503,17 +492,13 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
 
         {/* Summary Bar */}
         {items.length > 0 && (
-          <div className="shrink-0 px-4 py-2 border-b border-neutral-200 bg-neutral-50/70 dark:border-white/[0.08] dark:bg-[#111114] flex flex-wrap items-center justify-between gap-2 text-[12px]">
-            <div className="flex items-center gap-3 text-neutral-600 dark:text-neutral-400">
+          <div className="shrink-0 px-3.5 py-1.5 border-b border-neutral-200/80 bg-neutral-50/50 dark:border-white/[0.07] dark:bg-[#0D0D10]/60 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-3 text-neutral-500 dark:text-neutral-400 tabular-nums">
               <span>
-                共 <strong className="text-neutral-900 dark:text-white">{stats.total}</strong> 个视频
-              </span>
-              <span>
-                已完成{' '}
-                <strong className="text-neutral-900 dark:text-white">{stats.doneCount}</strong>
+                <strong className="text-neutral-900 dark:text-white">{stats.doneCount}</strong>/{stats.total} 已完成
               </span>
               {stats.activeCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[#0E7490] dark:text-[#22D3EE]">
+                <span className="inline-flex items-center gap-1 text-[#0891B2] dark:text-[#22D3EE]">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   处理中 {stats.activeCount}
                 </span>
@@ -521,14 +506,13 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
             </div>
 
             {stats.doneCount > 0 && (
-              <div className="flex items-center gap-2 font-mono text-[11.5px]">
+              <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
                 <span className="text-neutral-500 dark:text-neutral-400">
                   {formatBytes(stats.totalInputDone)} → {formatBytes(stats.totalOutputDone)}
                 </span>
                 {stats.savedBytes > 0 && (
-                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">
-                    节省 {formatBytes(stats.savedBytes)} (
-                    {formatSizeDeltaPercent(stats.totalInputDone, stats.totalOutputDone)})
+                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold">
+                    -{formatBytes(stats.savedBytes)} ({formatSizeDeltaPercent(stats.totalInputDone, stats.totalOutputDone)})
                   </span>
                 )}
               </div>
@@ -539,29 +523,31 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
         {/* Main Content Area */}
         <div className="relative flex-1 min-h-0 overflow-y-auto">
           {items.length === 0 ? (
-            <div className="h-full min-h-[260px] flex items-center justify-center p-4">
-              <div
-                className={`w-full max-w-md rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/80 dark:bg-[#121215]/80 dark:border-white/[0.16] text-center transition-colors ${
-                  compact ? 'p-4' : 'p-6 sm:p-7'
+            <div className="h-full min-h-[240px] flex items-center justify-center p-4">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className={`group w-full max-w-sm rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 hover:border-[#0891B2]/55 dark:bg-white/[0.02] dark:border-white/[0.14] dark:hover:border-[#22D3EE]/45 text-center transition-colors ${
+                  compact ? 'p-4' : 'p-6'
                 }`}
               >
-                <div className="mx-auto mb-3 w-11 h-11 rounded-xl bg-neutral-100 ring-1 ring-neutral-300 dark:bg-white/[0.06] dark:ring-white/[0.14] flex items-center justify-center text-[#0E7490] dark:text-[#22D3EE]">
+                <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20 flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] transition-transform group-hover:scale-105">
                   <FileVideo className="w-5 h-5" />
                 </div>
                 <p
-                  className={`font-semibold text-neutral-900 dark:text-white ${
-                    compact ? 'text-[13px]' : 'text-[14.5px]'
+                  className={`font-medium text-neutral-900 dark:text-white ${
+                    compact ? 'text-[12.5px]' : 'text-[13.5px]'
                   }`}
                 >
-                  拖拽视频文件到此处开始本地压缩
+                  拖入或选择视频
                 </p>
-                <p className="mt-1.5 text-[12px] text-neutral-600 dark:text-neutral-400">
-                  支持 MP4、MOV、MKV、WebM、AVI 等常见格式，由本机 FFmpeg 离线压制输出 MP4
+                <p className="mt-1 text-[11.5px] text-neutral-500 dark:text-neutral-400 font-mono">
+                  MP4 · MOV · MKV · WebM · AVI
                 </p>
-              </div>
+              </button>
             </div>
           ) : (
-            <div className={`divide-y divide-neutral-200/80 dark:divide-white/[0.06] ${compact ? 'p-2' : 'p-3'}`}>
+            <div className={`divide-y divide-neutral-200/70 dark:divide-white/[0.06] ${compact ? 'p-1.5' : 'p-2.5'}`}>
               {items.map((item) => {
                 const isDone = item.status === 'done'
                 const isUploading = item.status === 'uploading'
@@ -574,30 +560,30 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`flex flex-col gap-2 rounded-xl transition-colors hover:bg-neutral-50 dark:hover:bg-white/[0.025] ${
-                      compact ? 'px-2 py-2' : 'px-3 py-2.5'
+                    className={`flex flex-col gap-2 rounded-lg transition-colors hover:bg-neutral-50 dark:hover:bg-white/[0.025] ${
+                      compact ? 'px-2 py-2' : 'px-2.5 py-2'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div
-                          className={`shrink-0 rounded-lg bg-neutral-100 border border-neutral-200 dark:bg-white/[0.06] dark:border-white/[0.10] flex items-center justify-center text-[#0E7490] dark:text-[#22D3EE] ${
-                            compact ? 'w-10 h-10' : 'w-11 h-11'
+                          className={`shrink-0 rounded-lg bg-neutral-100 border border-neutral-200/80 dark:bg-white/[0.05] dark:border-white/[0.08] flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] ${
+                            compact ? 'w-9 h-9' : 'w-10 h-10'
                           }`}
                         >
                           {isActive ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
-                            <FileVideo className="w-5 h-5" />
+                            <FileVideo className="w-4.5 h-4.5" />
                           )}
                         </div>
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[13px] font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                            <span className="text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100 truncate">
                               {item.name}
                             </span>
-                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.06] dark:text-neutral-200 dark:border-white/[0.08]">
+                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-neutral-100 text-neutral-600 border border-neutral-200/80 dark:bg-white/[0.05] dark:text-neutral-300 dark:border-white/[0.08]">
                               {getPresetLabel(item.options.preset)}
                               {item.options.stripAudio ? ' · 静音' : ''}
                             </span>
@@ -614,19 +600,19 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                             ) : null}
                           </div>
 
-                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11.5px]">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
                             {isDone && item.outputSize !== undefined ? (
                               <>
-                                <span className="font-mono text-neutral-500 dark:text-neutral-400">
+                                <span className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
                                   {formatBytes(item.originalSize)} →{' '}
                                   <strong className="text-neutral-900 dark:text-neutral-100">
                                     {formatBytes(item.outputSize)}
                                   </strong>
                                 </span>
                                 <span
-                                  className={`px-1.5 py-0.5 rounded font-mono font-semibold text-[11px] ${
+                                  className={`px-1.5 py-0.5 rounded font-mono font-semibold text-[10.5px] ${
                                     isSmaller
-                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                                       : 'bg-neutral-200/80 text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-300'
                                   }`}
                                 >
@@ -634,23 +620,22 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                                 </span>
                               </>
                             ) : isUploading ? (
-                              <span className="text-[#0E7490] dark:text-[#22D3EE] font-mono">
-                                准备视频缓存中 {Math.round(item.progress)}% (
-                                {formatBytes(item.originalSize)})
+                              <span className="text-[#0891B2] dark:text-[#22D3EE] font-mono">
+                                缓存 {Math.round(item.progress)}%
                               </span>
                             ) : isCompressing ? (
-                              <span className="text-[#0E7490] dark:text-[#22D3EE] font-mono">
-                                FFmpeg 压制中 {Math.round(item.progress)}%
+                              <span className="text-[#0891B2] dark:text-[#22D3EE] font-mono">
+                                压制 {Math.round(item.progress)}%
                                 {item.speed ? ` · ${item.speed}` : ''}
                               </span>
                             ) : isError ? (
                               <span className="inline-flex items-center gap-1 text-[#BE123C] dark:text-[#FDA4AF] truncate">
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{item.errorMsg || '压缩失败'}</span>
+                                <span className="truncate">{item.errorMsg || '失败'}</span>
                               </span>
                             ) : (
-                              <span className="text-neutral-500 dark:text-neutral-400 font-mono">
-                                {formatBytes(item.originalSize)} · 等待压缩
+                              <span className="text-neutral-400 dark:text-neutral-500 font-mono">
+                                {formatBytes(item.originalSize)} · 待处理
                               </span>
                             )}
                           </div>
@@ -665,8 +650,8 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                               type="button"
                               onClick={() => handleOpenPreview(item)}
                               disabled={loadingPreviewId === item.id}
-                              title="预览压缩后视频"
-                              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.08] disabled:opacity-50 transition-colors"
+                              title="预览"
+                              className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors"
                             >
                               {loadingPreviewId === item.id ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -680,29 +665,29 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                               <button
                                 type="button"
                                 onClick={() => handleRevealSaved(item.savedPath!)}
-                                title={`已保存至：${item.savedPath}`}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                                title={item.savedPath}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
                               >
                                 <FolderOpen className="w-3.5 h-3.5" />
-                                <span>打开位置</span>
+                                <span>位置</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => handleSaveItem(item)}
                                 disabled={savingId === item.id}
-                                title={isTauri() ? '保存到系统下载目录' : '下载压缩后视频'}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 disabled:opacity-50 transition-colors"
+                                title={isTauri() ? '保存到下载' : '下载'}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 disabled:opacity-50 transition-colors"
                               >
                                 {savingId === item.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                                 ) : (
                                   <Download className="w-3.5 h-3.5" />
                                 )}
-                                <span>{isTauri() ? '保存到下载' : '下载'}</span>
+                                <span>{isTauri() ? '保存' : '下载'}</span>
                               </button>
                             )}
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ml-1 hidden md:block" />
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ml-0.5 hidden md:block" />
                           </>
                         )}
 
@@ -710,8 +695,8 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRetryItem(item.id)}
-                            title="重试压缩"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium bg-[#0E7490] hover:bg-[#0C637A] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors"
+                            title="重试"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors"
                           >
                             <RefreshCw className="w-3 h-3" />
                             <span>重试</span>
@@ -721,9 +706,9 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                         <button
                           type="button"
                           onClick={() => videoTaskStore.removeItem(item.id)}
-                          title={isActive ? '取消并移除' : '从列表移除'}
+                          title="移除"
                           aria-label={`移除 ${item.name}`}
-                          className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors"
+                          className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -731,10 +716,10 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                     </div>
 
                     {isActive && (
-                      <div className="h-1.5 w-full rounded-full bg-neutral-200 dark:bg-white/[0.08] overflow-hidden">
+                      <div className="h-1 w-full rounded-full bg-neutral-200 dark:bg-white/[0.08] overflow-hidden">
                         <div
                           style={{ width: `${Math.max(4, Math.min(100, item.progress))}%` }}
-                          className="h-full rounded-full bg-[#0E7490] dark:bg-[#22D3EE] transition-all duration-200"
+                          className="h-full rounded-full bg-[#0891B2] dark:bg-[#22D3EE] transition-all duration-200"
                         />
                       </div>
                     )}
@@ -746,15 +731,10 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
 
           {/* Drag Over Overlay */}
           {isDraggingFile && (
-            <div className="absolute inset-0 z-20 bg-[#0E7490]/10 dark:bg-[#22D3EE]/10 backdrop-blur-[2px] border-2 border-dashed border-[#0E7490] dark:border-[#22D3EE] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
-              <div className="w-12 h-12 rounded-2xl bg-white dark:bg-[#18181C] shadow-lg flex items-center justify-center text-[#0E7490] dark:text-[#22D3EE] mb-2.5">
-                <Upload className="w-6 h-6" />
-              </div>
-              <p className="text-[14px] font-semibold text-neutral-900 dark:text-white">
-                松开鼠标添加视频（{getPresetLabel(preset)}）
-              </p>
-              <p className="text-[12px] text-neutral-600 dark:text-neutral-300 mt-0.5">
-                由本机 FFmpeg 离线压制为 MP4
+            <div className="absolute inset-0 z-20 bg-[#0891B2]/8 dark:bg-[#22D3EE]/8 backdrop-blur-[2px] border-2 border-dashed border-[#0891B2] dark:border-[#22D3EE] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
+              <Upload className="w-6 h-6 text-[#0891B2] dark:text-[#22D3EE] mb-1.5" />
+              <p className="text-[13px] font-medium text-neutral-900 dark:text-white">
+                松开添加（{getPresetLabel(preset)}）
               </p>
             </div>
           )}

@@ -29,9 +29,9 @@ function readStoredTheme(): ThemeMode {
 }
 
 const VIEW_OPTIONS: { id: ViewMode; label: string; icon: typeof Square }[] = [
-  { id: 'single', label: '单视图', icon: Square },
+  { id: 'single', label: '单栏', icon: Square },
   { id: 'split-2', label: '双栏', icon: Columns2 },
-  { id: 'grid-4', label: '四宫格', icon: LayoutGrid },
+  { id: 'grid-4', label: '四格', icon: LayoutGrid },
 ]
 
 export default function App() {
@@ -321,7 +321,7 @@ export default function App() {
   }, [safeActiveIdx])
 
   return (
-    <div className="h-full w-full flex bg-[#FAFAFA] text-neutral-900 dark:bg-[#0B0B0D] dark:text-neutral-100 overflow-hidden">
+    <div className="h-full w-full flex bg-[#F7F8FA] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 overflow-hidden">
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
@@ -370,7 +370,7 @@ export default function App() {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="关闭侧边栏"
-              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-300 text-neutral-700 hover:text-neutral-950 dark:bg-[#141417] dark:border-white/[0.12] dark:text-neutral-200 dark:hover:text-white flex items-center justify-center shadow"
+              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:text-neutral-950 dark:bg-[#121216] dark:border-white/[0.10] dark:text-neutral-200 dark:hover:text-white flex items-center justify-center shadow"
             >
               <X className="w-4 h-4" />
             </button>
@@ -379,15 +379,15 @@ export default function App() {
       )}
 
       {/* Right Tool Workspace */}
-      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#FAFAFA] dark:bg-[#0B0B0D] overflow-hidden">
+      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F7F8FA] dark:bg-[#09090B] overflow-hidden">
         {/* Minimal Top Header with Top-Right View Mode Switcher */}
-        <header className="h-12 shrink-0 px-5 border-b border-neutral-200 bg-[#FAFAFA]/90 dark:border-white/[0.08] dark:bg-[#0B0B0D]/90 backdrop-blur-md flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <header className="h-11 shrink-0 px-4 border-b border-neutral-200/80 bg-[#F7F8FA]/85 dark:border-white/[0.07] dark:bg-[#09090B]/85 backdrop-blur-md flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="打开侧边栏"
-              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-neutral-700 hover:bg-neutral-200/70 dark:text-neutral-200 dark:hover:bg-white/[0.08]"
+              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-white/[0.07]"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -396,23 +396,23 @@ export default function App() {
               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                 activeTool
                   ? activeTool.accentClass
-                  : 'bg-neutral-100 text-neutral-700 ring-1 ring-neutral-300 dark:bg-[#18181C] dark:text-neutral-300 dark:ring-white/[0.10]'
+                  : 'bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200 dark:bg-white/[0.05] dark:text-neutral-400 dark:ring-white/[0.08]'
               }`}
             >
               <ActiveIcon className="w-3.5 h-3.5" />
             </span>
-            <h1 className="text-[14px] font-semibold tracking-tight text-neutral-950 dark:text-white truncate">
+            <h1 className="text-[13.5px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
               {viewMode === 'single'
                 ? (activeTool?.name ?? '翻译')
-                : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '未选择'}`}
+                : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '空'}`}
             </h1>
           </div>
 
           {/* Top-Right Layout Switcher: Single / Dual / Quad */}
           <div
             role="group"
-            aria-label="视图分栏模式"
-            className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/75 border border-neutral-300/90 dark:bg-[#141417] dark:border-white/[0.10] shrink-0"
+            aria-label="布局"
+            className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] shrink-0"
           >
             {VIEW_OPTIONS.map((option) => {
               const OptionIcon = option.icon
@@ -425,8 +425,8 @@ export default function App() {
                   title={option.label}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
                     isSelected
-                      ? 'bg-neutral-900 text-white shadow-2xs dark:bg-white dark:text-neutral-950'
-                      : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
+                      ? 'bg-white text-neutral-950 shadow-2xs dark:bg-white/[0.12] dark:text-white'
+                      : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
                   }`}
                 >
                   <OptionIcon className="w-3.5 h-3.5" />
@@ -441,10 +441,10 @@ export default function App() {
         <section
           className={`flex-1 min-h-0 overflow-y-auto ${
             viewMode === 'single'
-              ? 'p-5 sm:p-6'
+              ? 'p-4 sm:p-5'
               : viewMode === 'grid-4'
-                ? 'p-3 sm:p-3.5 md:overflow-hidden'
-                : 'p-3.5 sm:p-4'
+                ? 'p-2.5 sm:p-3 md:overflow-hidden'
+                : 'p-3'
           }`}
         >
           <div
@@ -452,8 +452,8 @@ export default function App() {
               viewMode === 'single'
                 ? 'max-w-5xl mx-auto h-full grid grid-cols-1'
                 : viewMode === 'split-2'
-                  ? 'h-full min-h-[500px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3.5 auto-rows-fr'
-                  : 'h-full min-h-[660px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-3'
+                  ? 'h-full min-h-[500px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 gap-3 auto-rows-fr'
+                  : 'h-full min-h-[660px] md:min-h-0 grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-2.5'
             }
           >
             {paneTools.map((toolId, idx) => {
@@ -476,7 +476,7 @@ export default function App() {
                     !visible
                       ? 'hidden'
                       : isMulti
-                        ? `flex flex-col min-h-0 h-full rounded-2xl transition-all overflow-hidden ${
+                        ? `flex flex-col min-h-0 h-full rounded-xl transition-all overflow-hidden ${
                             isEmpty
                               ? isDragHovered && draggingTool
                                 ? draggingTool.theme.dropHoveredEmpty
@@ -484,15 +484,15 @@ export default function App() {
                                   ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
-                                        ? 'bg-neutral-900/[0.02] border-neutral-900/65 ring-2 ring-[#0E7490]/15 dark:bg-white/[0.02] dark:border-white/35 dark:ring-[#22D3EE]/15'
-                                        : 'bg-white/80 border-neutral-300 hover:border-neutral-500 dark:bg-[#121215]/75 dark:border-white/[0.14] dark:hover:border-white/[0.24]'
+                                        ? 'bg-neutral-900/[0.015] border-neutral-400 ring-1 ring-[#0891B2]/20 dark:bg-white/[0.015] dark:border-white/25 dark:ring-[#22D3EE]/20'
+                                        : 'bg-white/60 border-neutral-200 hover:border-neutral-400 dark:bg-[#111115]/60 dark:border-white/[0.10] dark:hover:border-white/[0.20]'
                                     }`
-                              : `bg-white border shadow-2xs dark:bg-[#141417] ${
+                              : `bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:shadow-none ${
                                   isDragHovered && draggingTool
                                     ? draggingTool.theme.dropHoveredOccupied
                                     : isFocused && paneTool
                                       ? paneTool.theme.paneFocused
-                                      : 'border-neutral-200 hover:border-neutral-400 dark:border-white/[0.10] dark:hover:border-white/[0.18]'
+                                      : 'border-neutral-200/90 hover:border-neutral-300 dark:border-white/[0.08] dark:hover:border-white/[0.15]'
                                 }`
                           }`
                         : 'flex flex-col min-h-0 h-full'
@@ -500,13 +500,13 @@ export default function App() {
                 >
                   {/* Per-Pane Compact Header Bar (only when pane has a tool in Dual & Quad modes) */}
                   {isMulti && !isEmpty && paneTool && (
-                    <div className="h-9 px-3 shrink-0 border-b border-neutral-200 bg-neutral-50/95 dark:border-white/[0.08] dark:bg-[#101013] flex items-center justify-between gap-2 select-none">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="h-8 px-2.5 shrink-0 border-b border-neutral-200/80 bg-neutral-50/70 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between gap-2 select-none">
+                      <div className="flex items-center gap-1.5 min-w-0">
                         {(() => {
                           const PaneIcon = paneTool.icon
                           return (
                             <span
-                              className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${paneTool.accentClass}`}
+                              className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${paneTool.accentClass}`}
                             >
                               <PaneIcon className="w-3 h-3" />
                             </span>
@@ -517,15 +517,15 @@ export default function App() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
+                      <div className="flex items-center gap-1 shrink-0">
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation()
                             handleExpandPaneToSingle(idx)
                           }}
-                          title="单视图展开"
-                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+                          title="展开"
+                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                         >
                           <Maximize2 className="w-3 h-3" />
                         </button>
@@ -536,8 +536,8 @@ export default function App() {
                             setActivePaneIdx(idx)
                             updatePaneTool(idx, null)
                           }}
-                          title="移除工具"
-                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+                          title="关闭"
+                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -554,31 +554,29 @@ export default function App() {
                             const DragIcon = draggingTool.icon
                             return (
                               <span
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-transform duration-150 ${
+                                className={`w-9 h-9 rounded-lg flex items-center justify-center mb-2.5 transition-transform duration-150 ${
                                   isDragHovered ? 'scale-110' : ''
                                 } ${draggingTool.accentClass}`}
                               >
-                                <DragIcon className="w-5 h-5" />
+                                <DragIcon className="w-4.5 h-4.5" />
                               </span>
                             )
                           })()}
                           <span
-                            className={`text-[13px] font-medium transition-colors ${
+                            className={`text-[12.5px] font-medium transition-colors ${
                               isDragHovered
                                 ? 'text-neutral-950 dark:text-white'
-                                : 'text-neutral-700 dark:text-neutral-300'
+                                : 'text-neutral-600 dark:text-neutral-400'
                             }`}
                           >
-                            {isDragHovered
-                              ? `松开打开「${draggingTool.name}」`
-                              : `拖入打开「${draggingTool.name}」`}
+                            {isDragHovered ? `松开打开「${draggingTool.name}」` : draggingTool.name}
                           </span>
                         </div>
                       ) : (
                         <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none">
-                          <AppLogo size={42} className="rounded-xl mb-3" />
-                          <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
-                            从左侧栏选择或拖入工具
+                          <AppLogo size={36} className="rounded-lg mb-2.5 opacity-80" />
+                          <span className="text-[12px] text-neutral-500 dark:text-neutral-500">
+                            选择或拖入工具
                           </span>
                         </div>
                       )
