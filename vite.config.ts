@@ -2,7 +2,9 @@ import { defineConfig, type HtmlTagDescriptor, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 
 import siteConfiguration from './.figma/make/site.json'
 
@@ -26,6 +28,8 @@ react(),
       figmaReactRefreshBoundaryFallback(),
       figmaMakeKitPlugin({ storiesGlob: '/src/**/*.stories.{ts,tsx,js,jsx}' }),
       figmaLinkedPackageSourcemaps(),
+      tinypngDevProxy(),
+      localVideoDevProxy(),
     ],
     resolve: {
       alias: {
@@ -447,6 +451,825 @@ function figmaLinkedPackageSourcemaps(): Plugin {
       })
       delete map.sourceRoot
       return { code: code.replace(sourceMappingUrl, ''), map }
+    },
+  }
+}
+
+/**
+ * Dev-only middleware proxy for TinyPNG API to avoid browser CORS restrictions
+ * during Vite preview. In Tauri desktop builds, requests go through the Rust backend.
+ */
+function tinypngDevProxy(): Plugin {
+  const MAX_BODY_BYTES = 25 * 1024 * 1024
+
+  async function readRequestBody(req: import('node:http').IncomingMessage): Promise<Buffer> {
+    const chunks: Buffer[] = []
+    let totalBytes = 0
+    for await (const chunk of req) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      totalBytes += buf.length
+      if (totalBytes > MAX_BODY_BYTES) {
+        throw new Error('Image payload exceeds 25MB limit')
+      }
+      chunks.push(buf)
+    }
+    return Buffer.concat(chunks)
+  }
+
+  function buildAuthHeader(req: import('node:http').IncomingMessage): string | null {
+    const rawKey = req.headers['x-tinypng-key']
+    const apiKey = Array.isArray(rawKey) ? rawKey[0] : rawKey
+    if (apiKey && apiKey.trim()) {
+      return `Basic ${Buffer.from(`api:${apiKey.trim()}`).toString('base64')}`
+    }
+    const auth = req.headers.authorization
+    return typeof auth === 'string' && auth.trim() ? auth : null
+  }
+
+  return {
+    name: 'tinypng-dev-proxy',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const reqUrl = req.url || ''
+        const pathname = reqUrl.split('?')[0]
+
+        if (pathname === '/__api/tinypng/shrink' && req.method === 'POST') {
+          try {
+            const auth = buildAuthHeader(req)
+            if (!auth) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'MissingKey', message: 'Missing TinyPNG API key' }))
+              return
+            }
+
+            const body = await readRequestBody(req)
+            const contentType =
+              typeof req.headers['content-type'] === 'string'
+                ? req.headers['content-type']
+                : 'application/octet-stream'
+
+            const upstream = await fetch('https://api.tinify.com/shrink', {
+              method: 'POST',
+              headers: {
+                Authorization: auth,
+                'Content-Type': contentType,
+              },
+              body: new Uint8Array(body),
+            })
+
+            const count = upstream.headers.get('compression-count')
+            if (count) {
+              res.setHeader('Compression-Count', count)
+            }
+            res.statusCode = upstream.status
+            res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json')
+            const text = await upstream.text()
+            res.end(text)
+          } catch (err) {
+            res.statusCode = 502
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                error: 'ProxyError',
+                message: err instanceof Error ? err.message : 'Upstream proxy failed',
+              })
+            )
+          }
+          return
+        }
+
+        if (pathname === '/__api/tinypng/output' && (req.method === 'GET' || req.method === 'POST')) {
+          try {
+            const auth = buildAuthHeader(req)
+            if (!auth) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'MissingKey', message: 'Missing TinyPNG API key' }))
+              return
+            }
+
+            const parsedUrl = new URL(reqUrl, 'http://localhost')
+            const targetUrl = parsedUrl.searchParams.get('url') || ''
+            if (!targetUrl.startsWith('https://api.tinify.com/')) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ error: 'InvalidUrl', message: 'Invalid TinyPNG output URL' }))
+              return
+            }
+
+            const headers: Record<string, string> = { Authorization: auth }
+            let body: string | undefined
+            if (req.method === 'POST') {
+              const rawBody = await readRequestBody(req)
+              headers['Content-Type'] = 'application/json'
+              body = rawBody.toString('utf8')
+            }
+
+            const upstream = await fetch(targetUrl, {
+              method: req.method,
+              headers,
+              body,
+            })
+
+            const count = upstream.headers.get('compression-count')
+            if (count) {
+              res.setHeader('Compression-Count', count)
+            }
+            res.statusCode = upstream.status
+            res.setHeader(
+              'Content-Type',
+              upstream.headers.get('content-type') || 'application/octet-stream'
+            )
+            const arrayBuf = await upstream.arrayBuffer()
+            res.end(Buffer.from(arrayBuf))
+          } catch (err) {
+            res.statusCode = 502
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                error: 'ProxyError',
+                message: err instanceof Error ? err.message : 'Upstream output request failed',
+              })
+            )
+          }
+          return
+        }
+
+        if (pathname === '/__api/tinypng/verify' && req.method === 'POST') {
+          try {
+            const auth = buildAuthHeader(req)
+            if (!auth) {
+              res.statusCode = 200
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ valid: false, compressionCount: null, message: '请输入 API Key' }))
+              return
+            }
+
+            const upstream = await fetch('https://api.tinify.com/shrink', {
+              method: 'POST',
+              headers: { Authorization: auth },
+              body: Buffer.alloc(0),
+            })
+
+            const countHeader = upstream.headers.get('compression-count')
+            const compressionCount =
+              countHeader && /^\d+$/.test(countHeader.trim()) ? Number(countHeader.trim()) : null
+
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'application/json')
+            if (upstream.status === 401) {
+              res.end(
+                JSON.stringify({
+                  valid: false,
+                  compressionCount: null,
+                  message: 'API Key 无效或已失效',
+                })
+              )
+              return
+            }
+            if (upstream.status === 429) {
+              res.end(
+                JSON.stringify({
+                  valid: true,
+                  compressionCount,
+                  message: 'API Key 有效，但本月免费额度已用完',
+                })
+              )
+              return
+            }
+            res.end(JSON.stringify({ valid: true, compressionCount, message: null }))
+          } catch (err) {
+            res.statusCode = 502
+            res.setHeader('Content-Type', 'application/json')
+            res.end(
+              JSON.stringify({
+                error: 'ProxyError',
+                message: err instanceof Error ? err.message : '连接 TinyPNG 服务失败',
+              })
+            )
+          }
+          return
+        }
+
+        next()
+      })
+    },
+  }
+}
+
+/**
+ * Dev-only middleware for local FFmpeg video compression during Vite browser preview.
+ * In Tauri desktop builds, compression executes directly via Rust commands in src-tauri/src/video.rs.
+ */
+function localVideoDevProxy(): Plugin {
+  const tempRoot = path.join(os.tmpdir(), 'prism-tools-video-dev')
+  const uploads = new Map<string, string>()
+  const outputs = new Map<string, string>()
+  const jobs = new Map<
+    string,
+    {
+      status: 'running' | 'done' | 'error'
+      progress: number
+      speed: string | null
+      child?: ChildProcess
+      result?: {
+        outputId: string
+        outputSize: number
+        width: number
+        height: number
+        durationSec: number
+        inputWidth: number
+        inputHeight: number
+        inputCodec: string | null
+      }
+      error?: string
+    }
+  >()
+  let seq = 1
+
+  function findBinary(binName: 'ffmpeg' | 'ffprobe', customPath?: string): { bin: string; versionLine: string } | null {
+    const candidates: string[] = []
+    if (customPath && customPath.trim()) {
+      const trimmed = customPath.trim()
+      if (binName === 'ffmpeg') {
+        candidates.push(trimmed)
+      } else {
+        candidates.push(path.join(path.dirname(trimmed), process.platform === 'win32' ? 'ffprobe.exe' : 'ffprobe'))
+      }
+    }
+    if (process.platform === 'win32') {
+      candidates.push(`${binName}.exe`, `C:\\ffmpeg\\bin\\${binName}.exe`)
+    } else {
+      candidates.push(binName, `/opt/homebrew/bin/${binName}`, `/usr/local/bin/${binName}`, `/usr/bin/${binName}`)
+    }
+
+    for (const candidate of candidates) {
+      try {
+        if (path.isAbsolute(candidate) && !fs.existsSync(candidate)) continue
+        const out = execFileSync(candidate, ['-version'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+        const firstLine = out.split(/\r?\n/)[0]?.trim() || ''
+        return { bin: candidate, versionLine: firstLine }
+      } catch {
+        // Try next candidate
+      }
+    }
+    return null
+  }
+
+  function probeVideo(ffprobeBin: string | null, filePath: string) {
+    if (!ffprobeBin) {
+      return { durationSec: 0, width: 0, height: 0, codec: null as string | null }
+    }
+    try {
+      const raw = execFileSync(
+        ffprobeBin,
+        ['-v', 'quiet', '-print_format', 'json', '-show_format', '-show_streams', filePath],
+        { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }
+      )
+      const parsed = JSON.parse(raw) as {
+        format?: { duration?: string }
+        streams?: Array<{
+          codec_type?: string
+          codec_name?: string
+          width?: number
+          height?: number
+          duration?: string
+        }>
+      }
+      let durationSec = Number(parsed.format?.duration || 0)
+      if (!Number.isFinite(durationSec) || durationSec < 0) durationSec = 0
+      const videoStream = parsed.streams?.find((s) => s.codec_type === 'video')
+      const audioStream = parsed.streams?.find((s) => s.codec_type === 'audio')
+      if (durationSec <= 0 && videoStream?.duration) {
+        const sd = Number(videoStream.duration)
+        if (Number.isFinite(sd) && sd > 0) durationSec = sd
+      }
+      return {
+        durationSec,
+        width: videoStream?.width || 0,
+        height: videoStream?.height || 0,
+        codec: videoStream?.codec_name || null,
+        audioCodec: audioStream?.codec_name || null,
+        hasAudio: Boolean(audioStream),
+      }
+    } catch {
+      return {
+        durationSec: 0,
+        width: 0,
+        height: 0,
+        codec: null as string | null,
+        audioCodec: null as string | null,
+        hasAudio: false,
+      }
+    }
+  }
+
+  function spawnFfmpegJob(params: {
+    jobId: string
+    ffmpegBin: string
+    ffprobeBin: string | null
+    args: string[]
+    outputId: string
+    outputPath: string
+    inputProbe: ReturnType<typeof probeVideo>
+    usedRemux: boolean
+  }) {
+    const child = spawn(
+      params.ffmpegBin,
+      [...params.args, '-progress', 'pipe:1', '-nostats', params.outputPath],
+      { stdio: ['ignore', 'pipe', 'pipe'] }
+    )
+
+    const jobState = {
+      status: 'running' as 'running' | 'done' | 'error',
+      progress: 0,
+      speed: null as string | null,
+      child,
+      result: undefined as
+        | {
+            outputId: string
+            outputSize: number
+            width: number
+            height: number
+            durationSec: number
+            inputWidth: number
+            inputHeight: number
+            inputCodec: string | null
+            usedRemux: boolean
+          }
+        | undefined,
+      error: undefined as string | undefined,
+    }
+    jobs.set(params.jobId, jobState)
+
+    let stderrBuf = ''
+    child.stderr.on('data', (chunk: Buffer) => {
+      stderrBuf = (stderrBuf + chunk.toString('utf8')).slice(-4000)
+    })
+
+    let stdoutLineBuf = ''
+    child.stdout.on('data', (chunk: Buffer) => {
+      stdoutLineBuf += chunk.toString('utf8')
+      const lines = stdoutLineBuf.split(/\r?\n/)
+      stdoutLineBuf = lines.pop() || ''
+      for (const rawLine of lines) {
+        const line = rawLine.trim()
+        if (line.startsWith('speed=')) {
+          const s = line.slice(6).trim()
+          if (s && s !== 'N/A') jobState.speed = s
+        } else if (line.startsWith('out_time_us=')) {
+          const us = Number(line.slice(12).trim())
+          if (Number.isFinite(us) && us >= 0 && params.inputProbe.durationSec > 0) {
+            const sec = us / 1_000_000
+            jobState.progress = Math.min(
+              99,
+              Math.max(0, (sec / params.inputProbe.durationSec) * 100)
+            )
+          }
+        } else if (line === 'progress=end') {
+          jobState.progress = 100
+        }
+      }
+    })
+
+    child.on('close', (code) => {
+      if (jobs.get(params.jobId) !== jobState) return
+      if (code === 0 && fs.existsSync(params.outputPath)) {
+        outputs.set(params.outputId, params.outputPath)
+        const outProbe = probeVideo(params.ffprobeBin, params.outputPath)
+        const outputSize = fs.statSync(params.outputPath).size
+        jobState.status = 'done'
+        jobState.progress = 100
+        jobState.result = {
+          outputId: params.outputId,
+          outputSize,
+          width: outProbe.width || params.inputProbe.width,
+          height: outProbe.height || params.inputProbe.height,
+          durationSec: outProbe.durationSec || params.inputProbe.durationSec,
+          inputWidth: params.inputProbe.width,
+          inputHeight: params.inputProbe.height,
+          inputCodec: params.inputProbe.codec,
+          usedRemux: params.usedRemux,
+        }
+      } else {
+        try {
+          if (fs.existsSync(params.outputPath)) fs.unlinkSync(params.outputPath)
+        } catch {}
+        const tail = stderrBuf.trim().split(/\r?\n/).slice(-3).join(' | ')
+        jobState.status = 'error'
+        jobState.error = tail ? `FFmpeg 处理失败: ${tail}` : `FFmpeg 处理失败（退出码 ${code}）`
+      }
+    })
+  }
+
+  async function readJsonBody<T>(req: import('node:http').IncomingMessage): Promise<T> {
+    const chunks: Buffer[] = []
+    for await (const chunk of req) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+    }
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as T
+  }
+
+  return {
+    name: 'local-video-dev-proxy',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const reqUrl = req.url || ''
+        const parsed = new URL(reqUrl, 'http://localhost')
+        const pathname = parsed.pathname
+
+        if (!pathname.startsWith('/__api/video/')) {
+          return next()
+        }
+
+        if (pathname === '/__api/video/check' && req.method === 'GET') {
+          const customPath = parsed.searchParams.get('customPath') || undefined
+          const found = findBinary('ffmpeg', customPath)
+          const probeFound = findBinary('ffprobe', customPath)
+          res.setHeader('Content-Type', 'application/json')
+          if (!found) {
+            res.end(
+              JSON.stringify({
+                available: false,
+                ffmpegPath: null,
+                ffprobePath: null,
+                version: null,
+                error: '未在系统路径中找到可用的 FFmpeg 可执行文件',
+              })
+            )
+            return
+          }
+          const versionMatch = found.versionLine.match(/^ffmpeg version (\S+)/)
+          res.end(
+            JSON.stringify({
+              available: true,
+              ffmpegPath: found.bin,
+              ffprobePath: probeFound?.bin || null,
+              version: versionMatch?.[1] || found.versionLine,
+              error: null,
+            })
+          )
+          return
+        }
+
+        if (pathname === '/__api/video/upload' && req.method === 'POST') {
+          try {
+            fs.mkdirSync(tempRoot, { recursive: true })
+            const fileName = parsed.searchParams.get('fileName') || 'video.mp4'
+            const ext = path.extname(fileName).replace(/[^a-zA-Z0-9.]/g, '') || '.mp4'
+            const uploadId = `up-${Date.now()}-${seq++}`
+            const inputPath = path.join(tempRoot, `${uploadId}${ext}`)
+            const writeStream = fs.createWriteStream(inputPath)
+            await new Promise<void>((resolve, reject) => {
+              req.pipe(writeStream)
+              writeStream.on('finish', () => resolve())
+              writeStream.on('error', reject)
+              req.on('error', reject)
+            })
+            uploads.set(uploadId, inputPath)
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ uploadId }))
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ message: err instanceof Error ? err.message : '上传临时文件失败' }))
+          }
+          return
+        }
+
+        if (pathname === '/__api/video/start' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody<{
+              jobId: string
+              uploadId: string
+              preset: 'high' | 'balanced' | 'compact'
+              stripAudio: boolean
+              customFfmpegPath?: string
+            }>(req)
+
+            const inputPath = uploads.get(body.uploadId)
+            if (!inputPath || !fs.existsSync(inputPath)) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ message: '未找到待压缩的视频文件' }))
+              return
+            }
+
+            const ffmpegFound = findBinary('ffmpeg', body.customFfmpegPath)
+            if (!ffmpegFound) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ message: '未找到可用的 FFmpeg，请先安装或在设置中指定路径' }))
+              return
+            }
+            const ffprobeFound = findBinary('ffprobe', body.customFfmpegPath)
+            const inputProbe = probeVideo(ffprobeFound?.bin || null, inputPath)
+
+            const outputId = `out-${Date.now()}-${seq++}`
+            const outputPath = path.join(tempRoot, `${outputId}.mp4`)
+
+            const presetMap = {
+              high: {
+                vf: 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                crf: '21',
+                preset: 'medium',
+                audioBitrate: '192k',
+              },
+              balanced: {
+                vf: "scale='if(gte(iw,ih),min(iw,1920),-2)':'if(gte(iw,ih),-2,min(ih,1920))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                crf: '26',
+                preset: 'medium',
+                audioBitrate: '128k',
+              },
+              compact: {
+                vf: "scale='if(gte(iw,ih),min(iw,1280),-2)':'if(gte(iw,ih),-2,min(ih,1280))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                crf: '31',
+                preset: 'slow',
+                audioBitrate: '96k',
+              },
+            } as const
+            const cfg = presetMap[body.preset] || presetMap.balanced
+
+            const args = [
+              '-y',
+              '-i',
+              inputPath,
+              '-vf',
+              cfg.vf,
+              '-c:v',
+              'libx264',
+              '-crf',
+              cfg.crf,
+              '-preset',
+              cfg.preset,
+              '-pix_fmt',
+              'yuv420p',
+              '-movflags',
+              '+faststart',
+              ...(body.stripAudio ? ['-an'] : ['-c:a', 'aac', '-b:a', cfg.audioBitrate]),
+            ]
+
+            spawnFfmpegJob({
+              jobId: body.jobId,
+              ffmpegBin: ffmpegFound.bin,
+              ffprobeBin: ffprobeFound?.bin || null,
+              args,
+              outputId,
+              outputPath,
+              inputProbe,
+              usedRemux: false,
+            })
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ started: true }))
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ message: err instanceof Error ? err.message : '启动压缩失败' }))
+          }
+          return
+        }
+
+        if (pathname === '/__api/video/convert' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody<{
+              jobId: string
+              uploadId: string
+              targetFormat: 'mp4' | 'mov' | 'mkv' | 'webm' | 'gif' | 'mp3'
+              fastRemux: boolean
+              customFfmpegPath?: string
+            }>(req)
+
+            const inputPath = uploads.get(body.uploadId)
+            if (!inputPath || !fs.existsSync(inputPath)) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ message: '未找到待转换的视频文件' }))
+              return
+            }
+
+            const ffmpegFound = findBinary('ffmpeg', body.customFfmpegPath)
+            if (!ffmpegFound) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ message: '未找到可用的 FFmpeg，请先安装或在设置中指定路径' }))
+              return
+            }
+            const ffprobeFound = findBinary('ffprobe', body.customFfmpegPath)
+            const inputProbe = probeVideo(ffprobeFound?.bin || null, inputPath)
+
+            if (body.targetFormat === 'mp3' && !inputProbe.hasAudio) {
+              res.statusCode = 400
+              res.setHeader('Content-Type', 'application/json')
+              res.end(JSON.stringify({ message: '该文件不包含音轨，无法提取为 MP3' }))
+              return
+            }
+
+            const outputId = `out-${Date.now()}-${seq++}`
+            const outputPath = path.join(tempRoot, `${outputId}.${body.targetFormat}`)
+
+            const isH264 = inputProbe.codec === 'h264'
+            const isHevc = inputProbe.codec === 'hevc'
+            const isAacOrNone = !inputProbe.hasAudio || inputProbe.audioCodec === 'aac'
+            const canRemux =
+              body.fastRemux &&
+              (body.targetFormat === 'mp4' || body.targetFormat === 'mov'
+                ? isH264 && isAacOrNone
+                : body.targetFormat === 'mkv'
+                  ? isH264 || isHevc
+                  : false)
+
+            const args: string[] = ['-y', '-i', inputPath]
+            let usedRemux = false
+
+            if (body.targetFormat === 'mp4' || body.targetFormat === 'mov') {
+              if (canRemux) {
+                usedRemux = true
+                args.push('-c', 'copy', '-movflags', '+faststart')
+              } else {
+                args.push(
+                  '-vf',
+                  'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                  '-c:v',
+                  'libx264',
+                  '-crf',
+                  '22',
+                  '-preset',
+                  'medium',
+                  '-pix_fmt',
+                  'yuv420p',
+                  '-movflags',
+                  '+faststart',
+                  '-c:a',
+                  'aac',
+                  '-b:a',
+                  '160k'
+                )
+              }
+            } else if (body.targetFormat === 'mkv') {
+              if (canRemux) {
+                usedRemux = true
+                args.push('-c', 'copy')
+              } else {
+                args.push(
+                  '-vf',
+                  'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                  '-c:v',
+                  'libx264',
+                  '-crf',
+                  '22',
+                  '-preset',
+                  'medium',
+                  '-pix_fmt',
+                  'yuv420p',
+                  '-c:a',
+                  'aac',
+                  '-b:a',
+                  '160k'
+                )
+              }
+            } else if (body.targetFormat === 'webm') {
+              args.push(
+                '-vf',
+                'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                '-c:v',
+                'libvpx-vp9',
+                '-crf',
+                '30',
+                '-b:v',
+                '0',
+                '-deadline',
+                'good',
+                '-cpu-used',
+                '4',
+                '-pix_fmt',
+                'yuv420p',
+                '-c:a',
+                'libopus',
+                '-b:a',
+                '128k'
+              )
+            } else if (body.targetFormat === 'gif') {
+              args.push(
+                '-vf',
+                "fps=12,scale='min(640,iw)':-1:flags=lanczos,split[s0][s1];[s0]palettegen=stats_mode=diff[p];[s1][p]paletteuse=dither=bayer:bayer_scale=3",
+                '-loop',
+                '0'
+              )
+            } else if (body.targetFormat === 'mp3') {
+              args.push('-vn', '-c:a', 'libmp3lame', '-q:a', '2')
+            }
+
+            spawnFfmpegJob({
+              jobId: body.jobId,
+              ffmpegBin: ffmpegFound.bin,
+              ffprobeBin: ffprobeFound?.bin || null,
+              args,
+              outputId,
+              outputPath,
+              inputProbe,
+              usedRemux,
+            })
+
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ started: true }))
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ message: err instanceof Error ? err.message : '启动转换失败' }))
+          }
+          return
+        }
+
+        if (pathname === '/__api/video/status' && req.method === 'GET') {
+          const jobId = parsed.searchParams.get('jobId') || ''
+          const job = jobs.get(jobId)
+          res.setHeader('Content-Type', 'application/json')
+          if (!job) {
+            res.statusCode = 404
+            res.end(JSON.stringify({ status: 'error', error: '任务不存在' }))
+            return
+          }
+          res.end(
+            JSON.stringify({
+              status: job.status,
+              progress: job.progress,
+              speed: job.speed,
+              result: job.result,
+              error: job.error,
+            })
+          )
+          return
+        }
+
+        if (pathname === '/__api/video/download' && req.method === 'GET') {
+          const outputId = parsed.searchParams.get('outputId') || ''
+          const filename = parsed.searchParams.get('filename') || 'compressed.mp4'
+          const filePath = outputs.get(outputId)
+          if (!filePath || !fs.existsSync(filePath)) {
+            res.statusCode = 404
+            res.end('Output file not found')
+            return
+          }
+          const ext = path.extname(filePath).toLowerCase()
+          const mimeMap: Record<string, string> = {
+            '.mp4': 'video/mp4',
+            '.mov': 'video/quicktime',
+            '.mkv': 'video/x-matroska',
+            '.webm': 'video/webm',
+            '.gif': 'image/gif',
+            '.mp3': 'audio/mpeg',
+          }
+          res.setHeader('Content-Type', mimeMap[ext] || 'application/octet-stream')
+          res.setHeader('Content-Length', String(fs.statSync(filePath).size))
+          if (parsed.searchParams.get('inline') !== '1') {
+            res.setHeader(
+              'Content-Disposition',
+              `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`
+            )
+          }
+          fs.createReadStream(filePath).pipe(res)
+          return
+        }
+
+        if (pathname === '/__api/video/cleanup' && req.method === 'POST') {
+          try {
+            const body = await readJsonBody<{
+              jobId?: string
+              uploadId?: string
+              outputId?: string
+            }>(req)
+            if (body.jobId) {
+              const job = jobs.get(body.jobId)
+              if (job?.child && !job.child.killed) {
+                job.child.kill('SIGKILL')
+              }
+              jobs.delete(body.jobId)
+            }
+            if (body.uploadId) {
+              const p = uploads.get(body.uploadId)
+              uploads.delete(body.uploadId)
+              if (p && fs.existsSync(p)) fs.unlinkSync(p)
+            }
+            if (body.outputId) {
+              const p = outputs.get(body.outputId)
+              outputs.delete(body.outputId)
+              if (p && fs.existsSync(p)) fs.unlinkSync(p)
+            }
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ ok: true }))
+          } catch {
+            res.statusCode = 500
+            res.end(JSON.stringify({ ok: false }))
+          }
+          return
+        }
+
+        next()
+      })
     },
   }
 }

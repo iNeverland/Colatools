@@ -21,8 +21,8 @@
     height: 100%;
     overflow: hidden;
     color-scheme: light;
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: #FAFAFA;
+    color: #111113;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -32,8 +32,8 @@
   html.dark body,
   html.dark #root {
     color-scheme: dark;
-    background-color: #0F1115;
-    color: #F1F5F9;
+    background-color: #0B0B0D;
+    color: #F4F4F5;
   }
 
   button:not(:disabled) {
@@ -63,18 +63,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.28);
+  background: rgba(24, 24, 27, 0.22);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(14, 116, 144, 0.65);
+  background: rgba(14, 116, 144, 0.55);
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.18);
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.55);
+  background: rgba(34, 211, 238, 0.48);
 }

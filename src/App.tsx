@@ -6,6 +6,11 @@ import { AppLogo } from './components/AppLogo'
 import { TranslatorTool } from './components/tools/TranslatorTool'
 import { CalculatorTool } from './components/tools/CalculatorTool'
 import { FramesToMsTool } from './components/tools/FramesToMsTool'
+import { LottiePreviewTool } from './components/tools/LottiePreviewTool'
+import { ImageCompressTool } from './components/tools/ImageCompressTool'
+import { ImageConvertTool } from './components/tools/ImageConvertTool'
+import { VideoCompressTool } from './components/tools/VideoCompressTool'
+import { VideoConvertTool } from './components/tools/VideoConvertTool'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
@@ -316,7 +321,7 @@ export default function App() {
   }, [safeActiveIdx])
 
   return (
-    <div className="h-full w-full flex bg-[#F8FAFC] text-slate-900 dark:bg-[#0F1115] dark:text-slate-100 overflow-hidden">
+    <div className="h-full w-full flex bg-[#FAFAFA] text-neutral-900 dark:bg-[#0B0B0D] dark:text-neutral-100 overflow-hidden">
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
@@ -343,7 +348,7 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-slate-900/35 dark:bg-black/60 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/35 dark:bg-black/65 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 h-full flex">
@@ -365,7 +370,7 @@ export default function App() {
               type="button"
               onClick={() => setMobileMenuOpen(false)}
               aria-label="关闭侧边栏"
-              className="m-2 h-8 w-8 rounded-lg bg-white border border-[#7B8B9E] text-slate-700 hover:text-[#BE123C] dark:bg-[#161922] dark:border-white/[0.12] dark:text-slate-200 dark:hover:text-[#FB7185] flex items-center justify-center shadow"
+              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-300 text-neutral-700 hover:text-neutral-950 dark:bg-[#141417] dark:border-white/[0.12] dark:text-neutral-200 dark:hover:text-white flex items-center justify-center shadow"
             >
               <X className="w-4 h-4" />
             </button>
@@ -374,15 +379,15 @@ export default function App() {
       )}
 
       {/* Right Tool Workspace */}
-      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F8FAFC] dark:bg-[#0F1115] overflow-hidden">
+      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#FAFAFA] dark:bg-[#0B0B0D] overflow-hidden">
         {/* Minimal Top Header with Top-Right View Mode Switcher */}
-        <header className="h-12 shrink-0 px-5 border-b border-slate-300/80 bg-[#F8FAFC]/90 dark:border-white/[0.08] dark:bg-[#0F1115]/90 backdrop-blur-md flex items-center justify-between gap-3">
+        <header className="h-12 shrink-0 px-5 border-b border-neutral-200 bg-[#FAFAFA]/90 dark:border-white/[0.08] dark:bg-[#0B0B0D]/90 backdrop-blur-md flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="打开侧边栏"
-              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-slate-700 hover:bg-slate-200/70 dark:text-slate-200 dark:hover:bg-white/[0.08]"
+              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-neutral-700 hover:bg-neutral-200/70 dark:text-neutral-200 dark:hover:bg-white/[0.08]"
             >
               <Menu className="w-4 h-4" />
             </button>
@@ -391,12 +396,12 @@ export default function App() {
               className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
                 activeTool
                   ? activeTool.accentClass
-                  : 'bg-slate-100 text-slate-700 ring-1 ring-[#7B8B9E] dark:bg-[#171B24] dark:text-slate-300 dark:ring-white/[0.10]'
+                  : 'bg-neutral-100 text-neutral-700 ring-1 ring-neutral-300 dark:bg-[#18181C] dark:text-neutral-300 dark:ring-white/[0.10]'
               }`}
             >
               <ActiveIcon className="w-3.5 h-3.5" />
             </span>
-            <h1 className="text-[14px] font-semibold tracking-tight text-slate-900 dark:text-white truncate">
+            <h1 className="text-[14px] font-semibold tracking-tight text-neutral-950 dark:text-white truncate">
               {viewMode === 'single'
                 ? (activeTool?.name ?? '翻译')
                 : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '未选择'}`}
@@ -407,7 +412,7 @@ export default function App() {
           <div
             role="group"
             aria-label="视图分栏模式"
-            className="inline-flex items-center p-0.5 rounded-lg bg-slate-200/80 border border-[#7B8B9E]/75 dark:bg-[#151820] dark:border-white/[0.10] shrink-0"
+            className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/75 border border-neutral-300/90 dark:bg-[#141417] dark:border-white/[0.10] shrink-0"
           >
             {VIEW_OPTIONS.map((option) => {
               const OptionIcon = option.icon
@@ -420,8 +425,8 @@ export default function App() {
                   title={option.label}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
                     isSelected
-                      ? 'bg-white text-[#155E75] ring-1 ring-[#0E7490]/45 shadow-2xs dark:bg-[#06B6D4]/18 dark:text-[#22D3EE] dark:ring-[#06B6D4]/40'
-                      : 'text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
+                      ? 'bg-neutral-900 text-white shadow-2xs dark:bg-white dark:text-neutral-950'
+                      : 'text-neutral-700 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
                   }`}
                 >
                   <OptionIcon className="w-3.5 h-3.5" />
@@ -479,50 +484,40 @@ export default function App() {
                                   ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
-                                        ? 'bg-[#06B6D4]/[0.04] border-[#0E7490] ring-2 ring-[#06B6D4]/20 dark:bg-[#06B6D4]/[0.03] dark:border-[#22D3EE]/60'
-                                        : 'bg-white/80 border-[#7B8B9E] hover:border-slate-600 dark:bg-[#13161D]/70 dark:border-white/[0.15] dark:hover:border-white/[0.24]'
+                                        ? 'bg-neutral-900/[0.02] border-neutral-900/65 ring-2 ring-[#0E7490]/15 dark:bg-white/[0.02] dark:border-white/35 dark:ring-[#22D3EE]/15'
+                                        : 'bg-white/80 border-neutral-300 hover:border-neutral-500 dark:bg-[#121215]/75 dark:border-white/[0.14] dark:hover:border-white/[0.24]'
                                     }`
-                              : `bg-white border shadow-2xs dark:bg-[#151820] ${
+                              : `bg-white border shadow-2xs dark:bg-[#141417] ${
                                   isDragHovered && draggingTool
                                     ? draggingTool.theme.dropHoveredOccupied
                                     : isFocused && paneTool
                                       ? paneTool.theme.paneFocused
-                                      : 'border-slate-300/90 hover:border-[#7B8B9E] dark:border-white/[0.10] dark:hover:border-white/[0.18]'
+                                      : 'border-neutral-200 hover:border-neutral-400 dark:border-white/[0.10] dark:hover:border-white/[0.18]'
                                 }`
                           }`
                         : 'flex flex-col min-h-0 h-full'
                   }
                 >
-                  {/* Per-Pane Compact Tool Switcher Bar (only when pane has a tool in Dual & Quad modes) */}
-                  {isMulti && !isEmpty && (
-                    <div className="h-9 px-2.5 shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#11141B] flex items-center justify-between gap-2 select-none">
-                      <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto py-1 px-0.5">
-                        {TOOLS.map((t) => {
-                          const TIcon = t.icon
-                          const activeInPane = t.id === toolId
+                  {/* Per-Pane Compact Header Bar (only when pane has a tool in Dual & Quad modes) */}
+                  {isMulti && !isEmpty && paneTool && (
+                    <div className="h-9 px-3 shrink-0 border-b border-neutral-200 bg-neutral-50/95 dark:border-white/[0.08] dark:bg-[#101013] flex items-center justify-between gap-2 select-none">
+                      <div className="flex items-center gap-2 min-w-0">
+                        {(() => {
+                          const PaneIcon = paneTool.icon
                           return (
-                            <button
-                              key={t.id}
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setActivePaneIdx(idx)
-                                updatePaneTool(idx, t.id)
-                              }}
-                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium whitespace-nowrap shrink-0 transition-all ${
-                                activeInPane
-                                  ? t.theme.switcherActive
-                                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                              }`}
+                            <span
+                              className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${paneTool.accentClass}`}
                             >
-                              <TIcon className="w-3 h-3" />
-                              <span>{t.name}</span>
-                            </button>
+                              <PaneIcon className="w-3 h-3" />
+                            </span>
                           )
-                        })}
+                        })()}
+                        <span className="text-[12px] font-medium text-neutral-800 dark:text-neutral-200 truncate">
+                          {paneTool.name}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={(e) => {
@@ -530,7 +525,7 @@ export default function App() {
                             handleExpandPaneToSingle(idx)
                           }}
                           title="单视图展开"
-                          className="p-1 rounded-md text-slate-600 hover:text-[#155E75] hover:bg-slate-200/70 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-white/[0.06] transition-colors"
+                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
                         >
                           <Maximize2 className="w-3 h-3" />
                         </button>
@@ -542,7 +537,7 @@ export default function App() {
                             updatePaneTool(idx, null)
                           }}
                           title="移除工具"
-                          className="p-1 rounded-md text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/12 transition-colors"
+                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
                         >
                           <X className="w-3 h-3" />
                         </button>
@@ -550,7 +545,7 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Tool Instance or Empty Pane Picker */}
+                  {/* Tool Instance or Empty Pane Placeholder */}
                   <div className="flex-1 min-h-0">
                     {isEmpty ? (
                       isEmptyDropActive && draggingTool ? (
@@ -570,8 +565,8 @@ export default function App() {
                           <span
                             className={`text-[13px] font-medium transition-colors ${
                               isDragHovered
-                                ? 'text-slate-900 dark:text-white'
-                                : 'text-slate-700 dark:text-slate-300'
+                                ? 'text-neutral-950 dark:text-white'
+                                : 'text-neutral-700 dark:text-neutral-300'
                             }`}
                           >
                             {isDragHovered
@@ -582,35 +577,9 @@ export default function App() {
                       ) : (
                         <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none">
                           <AppLogo size={42} className="rounded-xl mb-3" />
-                          <span className="text-[12px] font-medium text-slate-600 dark:text-slate-400 mb-3">
-                            选择或拖入工具
+                          <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+                            从左侧栏选择或拖入工具
                           </span>
-                          <div className="flex flex-wrap items-center justify-center gap-2.5">
-                            {TOOLS.map((tool) => {
-                              const Icon = tool.icon
-                              return (
-                                <button
-                                  key={tool.id}
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    setActivePaneIdx(idx)
-                                    updatePaneTool(idx, tool.id)
-                                  }}
-                                  className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#7B8B9E] dark:bg-[#161922] dark:border-white/[0.12] ${tool.theme.pickerHover} shadow-2xs transition-all active:scale-[0.98]`}
-                                >
-                                  <span
-                                    className={`w-6 h-6 rounded-md flex items-center justify-center ${tool.accentClass}`}
-                                  >
-                                    <Icon className="w-3.5 h-3.5" />
-                                  </span>
-                                  <span className="text-[13px] font-medium text-slate-800 group-hover:text-slate-900 dark:text-slate-200 dark:group-hover:text-white">
-                                    {tool.name}
-                                  </span>
-                                </button>
-                              )
-                            })}
-                          </div>
                         </div>
                       )
                     ) : toolId === 'translator' ? (
@@ -624,6 +593,33 @@ export default function App() {
                         compact={isCompact}
                         embedded={isMulti}
                         isActivePane={visible && isFocused}
+                      />
+                    ) : toolId === 'lottie-preview' ? (
+                      <LottiePreviewTool
+                        compact={isCompact}
+                        embedded={isMulti}
+                      />
+                    ) : toolId === 'image-compress' ? (
+                      <ImageCompressTool
+                        compact={isCompact}
+                        embedded={isMulti}
+                        isActivePane={visible && isFocused}
+                      />
+                    ) : toolId === 'image-convert' ? (
+                      <ImageConvertTool
+                        compact={isCompact}
+                        embedded={isMulti}
+                        isActivePane={visible && isFocused}
+                      />
+                    ) : toolId === 'video-compress' ? (
+                      <VideoCompressTool
+                        compact={isCompact}
+                        embedded={isMulti}
+                      />
+                    ) : toolId === 'video-convert' ? (
+                      <VideoConvertTool
+                        compact={isCompact}
+                        embedded={isMulti}
                       />
                     ) : (
                       <FramesToMsTool
@@ -646,7 +642,7 @@ export default function App() {
           style={{
             transform: `translate3d(${dragCoordsRef.current.x}px, ${dragCoordsRef.current.y}px, 0) translate(-50%, -50%)`,
           }}
-          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-slate-200 dark:bg-[#161A23]/95 dark:border-white/[0.16] shadow-xl backdrop-blur-md"
+          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-neutral-200 dark:bg-[#18181C]/95 dark:border-white/[0.16] shadow-xl backdrop-blur-md"
         >
           {(() => {
             const GhostIcon = draggingTool.icon
@@ -658,7 +654,7 @@ export default function App() {
               </span>
             )
           })()}
-          <span className="text-[13px] font-medium text-slate-900 dark:text-white">
+          <span className="text-[13px] font-medium text-neutral-900 dark:text-white">
             {draggingTool.name}
           </span>
         </div>

@@ -63,6 +63,7 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VITE_TINYPNG_API_KEY: ${{ secrets.VITE_TINYPNG_API_KEY }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: '棱镜工具集 ${{ github.ref_name }}'

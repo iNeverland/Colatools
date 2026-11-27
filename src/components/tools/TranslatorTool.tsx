@@ -432,41 +432,41 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
         className={`flex-1 min-h-0 flex flex-col overflow-hidden ${
           embedded
             ? 'bg-transparent'
-            : 'rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
+            : 'rounded-2xl bg-white border border-neutral-200 shadow-xs dark:bg-[#141417] dark:border-white/[0.10] dark:shadow-2xs'
         }`}
       >
         {/* Integrated Language Header */}
         <div
           className={`${
             compact ? 'h-9 px-2.5' : 'h-11 px-3'
-          } shrink-0 border-b border-slate-200/90 bg-slate-50/90 dark:border-white/[0.08] dark:bg-[#12151C] flex items-center justify-between gap-2`}
+          } shrink-0 border-b border-neutral-200 bg-neutral-50/95 dark:border-white/[0.08] dark:bg-[#101013] flex items-center justify-between gap-2`}
         >
           <div className="relative flex-1 max-w-[220px]">
             <select
               aria-label="源语言"
               value={sourceLang}
               onChange={(e) => setSourceLang(e.target.value as LangCode)}
-              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-slate-200/60 text-slate-900 dark:hover:bg-white/[0.06] dark:text-slate-100 transition-colors cursor-pointer"
+              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-neutral-200/60 text-neutral-900 dark:hover:bg-white/[0.06] dark:text-neutral-100 transition-colors cursor-pointer"
             >
-              <option value="auto" className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
+              <option value="auto" className="bg-white text-neutral-900 dark:bg-[#141417] dark:text-neutral-100">
                 {inputText.trim()
                   ? `自动检测 · ${getLangName(effectiveSourceLang)}`
                   : '自动检测'}
               </option>
               {LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code} className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
+                <option key={lang.code} value={lang.code} className="bg-white text-neutral-900 dark:bg-[#141417] dark:text-neutral-100">
                   {lang.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
           </div>
 
           <button
             type="button"
             onClick={handleSwapLanguages}
             title="互换语言"
-            className="p-1.5 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/12 dark:text-slate-300 dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/14 transition-all active:scale-95"
+            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-all active:scale-95"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>
@@ -476,20 +476,20 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
               aria-label="目标语言"
               value={targetLang}
               onChange={(e) => setTargetLang(e.target.value as ConcreteLang)}
-              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-slate-200/60 text-slate-900 dark:hover:bg-white/[0.06] dark:text-slate-100 transition-colors cursor-pointer"
+              className="w-full appearance-none pl-2.5 pr-7 py-1 text-[12.5px] font-medium rounded-lg bg-transparent hover:bg-neutral-200/60 text-neutral-900 dark:hover:bg-white/[0.06] dark:text-neutral-100 transition-colors cursor-pointer"
             >
               {LANGUAGES.map((lang) => (
-                <option key={lang.code} value={lang.code} className="bg-white text-slate-900 dark:bg-[#151820] dark:text-slate-100">
+                <option key={lang.code} value={lang.code} className="bg-white text-neutral-900 dark:bg-[#141417] dark:text-neutral-100">
                   {lang.label}
                 </option>
               ))}
             </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+            <ChevronDown className="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
           </div>
         </div>
 
         {/* Dual Panes */}
-        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-2 @xl:grid-cols-2 @xl:grid-rows-1 divide-y @xl:divide-y-0 @xl:divide-x divide-slate-200/90 dark:divide-white/[0.08]">
+        <div className="flex-1 min-h-0 grid grid-cols-1 grid-rows-2 @xl:grid-cols-2 @xl:grid-rows-1 divide-y @xl:divide-y-0 @xl:divide-x divide-neutral-200 dark:divide-white/[0.08]">
           {/* Input Pane */}
           <div className="flex flex-col min-h-0">
             <div className="relative flex-1 min-h-0 flex">
@@ -512,7 +512,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   compact
                     ? 'px-3 py-1.5 pr-8 text-[13.5px] leading-snug'
                     : 'p-5 pr-10 text-[15.5px] leading-relaxed'
-                } bg-transparent resize-none text-slate-900 placeholder:text-slate-500 dark:text-slate-100 dark:placeholder:text-[#8695AC] focus:outline-none`}
+                } bg-transparent resize-none text-neutral-900 placeholder:text-neutral-400 dark:text-neutral-100 dark:placeholder:text-neutral-500 focus:outline-none`}
               />
               {inputText && (
                 <button
@@ -521,7 +521,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   title="清空"
                   className={`absolute ${
                     compact ? 'top-1.5 right-1.5' : 'top-2.5 right-2.5'
-                  } p-1 rounded-lg text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/14 transition-colors`}
+                  } p-1 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors`}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -529,7 +529,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
             </div>
 
             <div className={`${compact ? 'h-6 px-2.5' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
-              <span className="text-[11px] font-mono text-slate-600 dark:text-[#8695AC] tabular-nums">
+              <span className="text-[11px] font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
                 {inputText.length > 0 ? inputText.length : ''}
               </span>
               <button
@@ -537,7 +537,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                 onClick={() => handleSpeak(inputText, effectiveSourceLang)}
                 disabled={!inputText.trim()}
                 title="朗读"
-                className="p-1 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 disabled:opacity-0 transition-all"
+                className="p-1 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] disabled:opacity-0 transition-all"
               >
                 <Volume2 className="w-3.5 h-3.5" />
               </button>
@@ -545,19 +545,19 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
           </div>
 
           {/* Output Pane */}
-          <div className="flex flex-col min-h-0 bg-slate-50/75 dark:bg-[#12151C]/75">
+          <div className="flex flex-col min-h-0 bg-neutral-50/75 dark:bg-[#101013]/75">
             <div className={`flex-1 min-h-0 ${compact ? 'px-3 py-1.5' : 'p-5'} overflow-y-auto`}>
               {translatedText ? (
                 <div className="space-y-2">
                   <p
                     className={`${
                       compact ? 'text-[13.5px] leading-snug' : 'text-[15.5px] leading-relaxed'
-                    } text-slate-900 dark:text-slate-100 whitespace-pre-wrap select-text`}
+                    } text-neutral-900 dark:text-neutral-100 whitespace-pre-wrap select-text`}
                   >
                     {translatedText}
                   </p>
                   {phoneticText && (
-                    <p className="text-[12px] text-slate-600 dark:text-slate-400 font-mono leading-relaxed pt-2 border-t border-slate-200/90 dark:border-white/[0.08]">
+                    <p className="text-[12px] text-neutral-600 dark:text-neutral-400 font-mono leading-relaxed pt-2 border-t border-neutral-200 dark:border-white/[0.08]">
                       {phoneticText}
                     </p>
                   )}
@@ -566,7 +566,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                 <span
                   className={`${
                     compact ? 'text-[13.5px] leading-snug' : 'text-[15.5px] leading-relaxed'
-                  } text-slate-500 dark:text-[#8695AC] select-none`}
+                  } text-neutral-400 dark:text-neutral-500 select-none`}
                 >
                   {isLoading ? '翻译中…' : '译文'}
                 </span>
@@ -574,7 +574,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
             </div>
 
             <div className={`${compact ? 'h-6 px-2.5' : 'h-10 px-4'} shrink-0 flex items-center justify-between`}>
-              <span className="text-[11px] text-[#155E75] dark:text-[#22D3EE]">
+              <span className="text-[11px] text-[#0E7490] dark:text-[#22D3EE]">
                 {isLoading && translatedText ? '更新中…' : ''}
               </span>
 
@@ -587,7 +587,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   type="button"
                   onClick={() => handleSpeak(translatedText, targetLang)}
                   title="朗读"
-                  className="p-1 rounded-lg text-slate-600 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-[#8695AC] dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 transition-colors"
+                  className="p-1 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors"
                 >
                   <Volume2 className="w-3.5 h-3.5" />
                 </button>
@@ -595,12 +595,12 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   type="button"
                   onClick={handleCopy}
                   title="复制"
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11.5px] font-medium text-slate-700 hover:text-[#155E75] hover:bg-[#06B6D4]/10 dark:text-slate-200 dark:hover:text-[#22D3EE] dark:hover:bg-[#06B6D4]/12 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11.5px] font-medium text-neutral-700 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-200 dark:hover:text-white dark:hover:bg-white/[0.08] transition-colors"
                 >
                   {copied ? (
                     <>
-                      <Check className="w-3 h-3 text-[#155E75] dark:text-[#22D3EE]" />
-                      <span className="text-[#155E75] dark:text-[#22D3EE]">已复制</span>
+                      <Check className="w-3 h-3 text-[#0E7490] dark:text-[#22D3EE]" />
+                      <span className="text-[#0E7490] dark:text-[#22D3EE]">已复制</span>
                     </>
                   ) : (
                     <>
@@ -630,8 +630,8 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   : 'h-[185px] px-4 py-3'
             } ${
               embedded
-                ? 'border-t border-slate-200/90 bg-slate-50/70 dark:border-white/[0.08] dark:bg-[#12151C]/60'
-                : 'rounded-2xl bg-white border border-slate-300/80 shadow-xs dark:bg-[#151820] dark:border-white/[0.10] dark:shadow-2xs'
+                ? 'border-t border-neutral-200 bg-neutral-50/75 dark:border-white/[0.08] dark:bg-[#101013]/75'
+                : 'rounded-2xl bg-white border border-neutral-200 shadow-xs dark:bg-[#141417] dark:border-white/[0.10] dark:shadow-2xs'
             }`}
           >
             <div
@@ -644,22 +644,22 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                   type="button"
                   onClick={() => setHistoryDrawerOpen((v) => !v)}
                   aria-expanded={isHistoryExpanded}
-                  className="flex-1 min-w-0 h-full flex items-center gap-1.5 text-left text-[12px] font-medium text-slate-700 hover:text-[#155E75] dark:text-slate-300 dark:hover:text-[#22D3EE] transition-colors select-none"
+                  className="flex-1 min-w-0 h-full flex items-center gap-1.5 text-left text-[12px] font-medium text-neutral-700 hover:text-neutral-950 dark:text-neutral-300 dark:hover:text-white transition-colors select-none"
                 >
                   <span>翻译历史</span>
                   {history.length > 0 && (
-                    <span className="font-mono text-[10.5px] text-slate-600 dark:text-[#8695AC]">
+                    <span className="font-mono text-[10.5px] text-neutral-500 dark:text-neutral-400">
                       ({history.length})
                     </span>
                   )}
                   <ChevronUp
-                    className={`w-3.5 h-3.5 text-slate-600 dark:text-[#8695AC] transition-transform duration-200 ${
+                    className={`w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400 transition-transform duration-200 ${
                       isHistoryExpanded ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
               ) : (
-                <span className="text-[12px] font-medium text-slate-700 dark:text-slate-300 select-none">
+                <span className="text-[12px] font-medium text-neutral-700 dark:text-neutral-300 select-none">
                   翻译历史
                 </span>
               )}
@@ -669,7 +669,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                 onClick={clearHistory}
                 disabled={history.length === 0}
                 title="清空本地历史记录"
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-slate-600 hover:text-[#BE123C] hover:bg-[#F43F5E]/10 dark:text-[#8695AC] dark:hover:text-[#FB7185] dark:hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:pointer-events-none transition-colors shrink-0"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>清空</span>
@@ -680,7 +680,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
               <div className={`flex-1 min-h-0 flex flex-col ${compact ? 'px-2.5 pb-2 pt-0.5' : ''}`}>
                 {history.length === 0 ? (
                   <div className="flex-1 flex items-center justify-center">
-                    <span className="text-[12px] text-slate-600 dark:text-[#8695AC] select-none">
+                    <span className="text-[12px] text-neutral-500 dark:text-neutral-400 select-none">
                       暂无记录
                     </span>
                   </div>
@@ -703,19 +703,19 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                             compact ? 'h-8 px-2 gap-2' : 'px-3 py-2 gap-3'
                           } rounded-lg border transition-colors flex items-center justify-between ${
                             isItemCopied
-                              ? 'bg-[#06B6D4]/10 border-[#0E7490] dark:bg-[#06B6D4]/14 dark:border-[#22D3EE]/60'
-                              : 'bg-slate-50 hover:bg-slate-100 border-[#7B8B9E]/75 hover:border-[#0E7490] dark:bg-[#1A1E28] dark:hover:bg-[#202532] dark:border-white/[0.08] dark:hover:border-[#22D3EE]/40'
+                              ? 'bg-[#0E7490]/8 border-[#0E7490]/50 dark:bg-[#22D3EE]/10 dark:border-[#22D3EE]/45'
+                              : 'bg-neutral-50 hover:bg-neutral-100 border-neutral-200 hover:border-neutral-400 dark:bg-[#19191E] dark:hover:bg-[#202026] dark:border-white/[0.08] dark:hover:border-white/[0.20]'
                           }`}
                         >
                           <span
                             className={`${
                               compact ? 'text-[12px]' : 'text-[12.5px]'
-                            } text-slate-800 dark:text-slate-200 truncate flex-1 min-w-0`}
+                            } text-neutral-800 dark:text-neutral-200 truncate flex-1 min-w-0`}
                           >
                             {item.sourceText}
                           </span>
                           {isItemCopied ? (
-                            <span className="inline-flex items-center justify-end gap-1 text-[11.5px] font-medium text-[#155E75] dark:text-[#22D3EE] shrink-0">
+                            <span className="inline-flex items-center justify-end gap-1 text-[11.5px] font-medium text-[#0E7490] dark:text-[#22D3EE] shrink-0">
                               <Check className="w-3 h-3" />
                               <span>已复制</span>
                             </span>
@@ -723,7 +723,7 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
                             <span
                               className={`${
                                 compact ? 'text-[12px]' : 'text-[12.5px]'
-                              } text-[#155E75] dark:text-[#22D3EE] truncate flex-1 min-w-0 text-right`}
+                              } text-neutral-500 dark:text-neutral-400 truncate flex-1 min-w-0 text-right`}
                             >
                               {item.translatedText}
                             </span>
