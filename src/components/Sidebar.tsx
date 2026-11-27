@@ -25,8 +25,7 @@ interface SidebarProps {
   onResizeWidth?: (nextWidth: number) => void
   isMultiView?: boolean
   draggingToolId?: ToolId | null
-  onDragToolStart?: (id: ToolId) => void
-  onDragToolEnd?: () => void
+  onToolPointerDown?: (id: ToolId, e: React.PointerEvent<HTMLButtonElement>) => void
 }
 
 const DEFAULT_SIDEBAR_WIDTH = 240
@@ -73,8 +72,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onResizeWidth,
   isMultiView = false,
   draggingToolId = null,
-  onDragToolStart,
-  onDragToolEnd,
+  onToolPointerDown,
 }) => {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [highlightedIdx, setHighlightedIdx] = useState<number>(0)
@@ -215,20 +213,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div key={tool.id} className="group relative flex items-center">
         <button
           type="button"
-          draggable={isMultiView}
-          onDragStart={(e) => {
+          onPointerDown={(e) => {
             if (!isMultiView) return
-            e.dataTransfer.effectAllowed = 'copy'
-            e.dataTransfer.setData('application/x-prism-tool', tool.id)
-            onDragToolStart?.(tool.id)
-          }}
-          onDragEnd={() => {
-            onDragToolEnd?.()
+            onToolPointerDown?.(tool.id, e)
           }}
           onClick={() => onSelectTool(tool.id)}
-          title={isMultiView ? `${tool.name}（可拖入右侧空栏位）` : tool.name}
+          title={isMultiView ? `${tool.name}（可拖入右侧栏位）` : tool.name}
           className={`w-full flex items-center gap-2.5 pl-2.5 pr-9 py-2 rounded-lg text-left transition-all duration-150 ${
-            isMultiView ? 'cursor-grab active:cursor-grabbing' : ''
+            isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
           } ${
             isBeingDragged ? 'opacity-65 ring-1 ring-[#22D3EE]/50 ' : ''
           }${
@@ -292,25 +284,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <button
         key={tool.id}
         type="button"
-        draggable={isMultiView}
         onMouseEnter={(e) => showTooltip(e.currentTarget)}
         onMouseLeave={() => setCollapsedTooltip(null)}
         onFocus={(e) => showTooltip(e.currentTarget)}
         onBlur={() => setCollapsedTooltip(null)}
-        onDragStart={(e) => {
+        onPointerDown={(e) => {
           setCollapsedTooltip(null)
           if (!isMultiView) return
-          e.dataTransfer.effectAllowed = 'copy'
-          e.dataTransfer.setData('application/x-prism-tool', tool.id)
-          onDragToolStart?.(tool.id)
-        }}
-        onDragEnd={() => {
-          onDragToolEnd?.()
+          onToolPointerDown?.(tool.id, e)
         }}
         onClick={() => onSelectTool(tool.id)}
         aria-label={tool.name}
         className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center transition-all duration-150 ${
-          isMultiView ? 'cursor-grab active:cursor-grabbing' : ''
+          isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
         } ${
           isBeingDragged ? 'opacity-65 ring-1 ring-[#22D3EE]/50 ' : ''
         }${
@@ -411,18 +397,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Desktop Window Header + App Identity */}
       <div className="h-12 px-3 shrink-0 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57] border border-black/10" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E] border border-black/10" />
-            <span className="w-2.5 h-2.5 rounded-full bg-[#28C840] border border-black/10" />
-          </div>
-          <div className="h-3.5 w-px bg-white/15 shrink-0" />
-          <div className="flex items-center gap-2 min-w-0">
-            <AppLogo size={24} className="rounded-md" />
-            <span className="text-[13.5px] font-semibold tracking-tight text-slate-100 truncate">
-              棱镜工具集
-            </span>
-          </div>
+          <AppLogo size={24} className="rounded-md" />
+          <span className="text-[13.5px] font-semibold tracking-tight text-slate-100 truncate">
+            棱镜工具集
+          </span>
         </div>
 
         {onToggleCollapse && (

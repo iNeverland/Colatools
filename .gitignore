@@ -20,3 +20,5 @@ logs/
 /.plugins/
 /.opencode-skills/
 .DS_Store
+.pnpm-store/
+棱镜 Logo.png

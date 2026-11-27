@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Menu, X, Square, Columns2, LayoutGrid, Maximize2, Plus } from 'lucide-react'
 import { TOOLS, ToolId } from './types/tools'
 import { Sidebar } from './components/Sidebar'
 import { AppLogo } from './components/AppLogo'
 import { TranslatorTool } from './components/tools/TranslatorTool'
 import { CalculatorTool } from './components/tools/CalculatorTool'
+import { FramesToMsTool } from './components/tools/FramesToMsTool'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
@@ -58,6 +59,110 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
   const [draggingToolId, setDraggingToolId] = useState<ToolId | null>(null)
   const [dragOverPaneIdx, setDragOverPaneIdx] = useState<number | null>(null)
+  const dragGhostRef = useRef<HTMLDivElement | null>(null)
+  const dragCoordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
+  const lastDragEndTimeRef = useRef<number>(0)
+  const cleanupDragRef = useRef<(() => void) | null>(null)
+
+  useEffect(() => () => cleanupDragRef.current?.(), [])
+
+  const updateGhostPosition = (x: number, y: number) => {
+    dragCoordsRef.current = { x, y }
+    if (dragGhostRef.current) {
+      dragGhostRef.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`
+    }
+  }
+
+  const resolvePaneIdxAtPoint = (clientX: number, clientY: number): number | null => {
+    if (typeof document === 'undefined') return null
+    const elements = document.elementsFromPoint(clientX, clientY)
+    for (const el of elements) {
+      if (el instanceof HTMLElement && el.dataset.paneIdx !== undefined) {
+        const parsed = Number(el.dataset.paneIdx)
+        if (Number.isInteger(parsed)) return parsed
+      }
+    }
+    return null
+  }
+
+  const handleToolPointerDown = (
+    toolId: ToolId,
+    e: React.PointerEvent<HTMLButtonElement>
+  ) => {
+    if (viewMode === 'single' || e.button !== 0) return
+
+    cleanupDragRef.current?.()
+    const startX = e.clientX
+    const startY = e.clientY
+    let hasMoved = false
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+      window.removeEventListener('blur', onPointerCancel)
+      window.removeEventListener('keydown', onEscape)
+      document.body.style.cursor = ''
+      document.body.style.userSelect = ''
+      cleanupDragRef.current = null
+    }
+
+    const resetDragState = () => {
+      setDraggingToolId(null)
+      setDragOverPaneIdx(null)
+    }
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      if (!hasMoved) {
+        const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY)
+        if (dist < 6) return
+        hasMoved = true
+        updateGhostPosition(moveEvent.clientX, moveEvent.clientY)
+        setDraggingToolId(toolId)
+        document.body.style.cursor = 'grabbing'
+        document.body.style.userSelect = 'none'
+      } else {
+        updateGhostPosition(moveEvent.clientX, moveEvent.clientY)
+      }
+
+      const nextPaneIdx = resolvePaneIdxAtPoint(moveEvent.clientX, moveEvent.clientY)
+      setDragOverPaneIdx((prev) => (prev === nextPaneIdx ? prev : nextPaneIdx))
+    }
+
+    const onPointerUp = (upEvent: PointerEvent) => {
+      cleanup()
+      if (!hasMoved) return
+
+      lastDragEndTimeRef.current = performance.now()
+      const dropIdx = resolvePaneIdxAtPoint(upEvent.clientX, upEvent.clientY)
+      resetDragState()
+      if (dropIdx !== null) {
+        setActivePaneIdx(dropIdx)
+        updatePaneTool(dropIdx, toolId)
+      }
+    }
+
+    const onPointerCancel = () => {
+      cleanup()
+      if (hasMoved) {
+        lastDragEndTimeRef.current = performance.now()
+      }
+      resetDragState()
+    }
+
+    const onEscape = (keyEvent: KeyboardEvent) => {
+      if (keyEvent.key === 'Escape') {
+        onPointerCancel()
+      }
+    }
+
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
+    window.addEventListener('blur', onPointerCancel)
+    window.addEventListener('keydown', onEscape)
+    cleanupDragRef.current = cleanup
+  }
 
   const handleResizeSidebarWidth = (nextWidth: number) => {
     setSidebarWidth(nextWidth)
@@ -112,12 +217,14 @@ export default function App() {
   }
 
   const handleSelectTool = (id: ToolId) => {
+    if (performance.now() - lastDragEndTimeRef.current < 120) return
     updatePaneTool(safeActiveIdx, id)
     setMobileMenuOpen(false)
   }
 
   const handleChangeViewMode = (mode: ViewMode) => {
     if (mode === viewMode) return
+    cleanupDragRef.current?.()
     setDraggingToolId(null)
     setDragOverPaneIdx(null)
 
@@ -191,11 +298,7 @@ export default function App() {
           onResizeWidth={handleResizeSidebarWidth}
           isMultiView={viewMode !== 'single'}
           draggingToolId={draggingToolId}
-          onDragToolStart={(id) => setDraggingToolId(id)}
-          onDragToolEnd={() => {
-            setDraggingToolId(null)
-            setDragOverPaneIdx(null)
-          }}
+          onToolPointerDown={handleToolPointerDown}
         />
       </div>
 
@@ -217,11 +320,7 @@ export default function App() {
               onSearchChange={setSearchQuery}
               isMultiView={viewMode !== 'single'}
               draggingToolId={draggingToolId}
-              onDragToolStart={(id) => setDraggingToolId(id)}
-              onDragToolEnd={() => {
-                setDraggingToolId(null)
-                setDragOverPaneIdx(null)
-              }}
+              onToolPointerDown={handleToolPointerDown}
             />
             <button
               type="button"
@@ -315,73 +414,37 @@ export default function App() {
               const isFocused = idx === safeActiveIdx
               const isCompact = viewMode === 'grid-4'
               const isEmpty = toolId === null
-              const isCalc = toolId === 'calculator'
-              const isDropTargetActive = isMulti && isEmpty && draggingTool !== null
+              const paneTool = toolId ? (TOOLS.find((t) => t.id === toolId) ?? null) : null
+              const isDropTargetActive = isMulti && draggingTool !== null
+              const isEmptyDropActive = isDropTargetActive && isEmpty
               const isDragHovered = isDropTargetActive && dragOverPaneIdx === idx
-              const isDraggingCalc = draggingTool?.id === 'calculator'
 
               return (
                 <div
                   key={`slot-${idx}-${toolId ?? 'empty'}`}
+                  data-pane-idx={visible ? idx : undefined}
                   onMouseDown={() => setActivePaneIdx(idx)}
-                  onDragEnter={(e) => {
-                    if (!isMulti || !isEmpty) return
-                    e.preventDefault()
-                    setDragOverPaneIdx(idx)
-                  }}
-                  onDragOver={(e) => {
-                    if (!isMulti || !isEmpty) return
-                    e.preventDefault()
-                    e.dataTransfer.dropEffect = 'copy'
-                    if (dragOverPaneIdx !== idx) {
-                      setDragOverPaneIdx(idx)
-                    }
-                  }}
-                  onDragLeave={(e) => {
-                    if (!isMulti || !isEmpty) return
-                    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                      setDragOverPaneIdx((prev) => (prev === idx ? null : prev))
-                    }
-                  }}
-                  onDrop={(e) => {
-                    if (!isMulti || !isEmpty) return
-                    e.preventDefault()
-                    const raw = e.dataTransfer.getData('application/x-prism-tool') as ToolId
-                    const resolved = TOOLS.some((t) => t.id === raw)
-                      ? raw
-                      : draggingToolId
-                    setDragOverPaneIdx(null)
-                    setDraggingToolId(null)
-                    if (resolved) {
-                      setActivePaneIdx(idx)
-                      updatePaneTool(idx, resolved)
-                    }
-                  }}
                   className={
                     !visible
                       ? 'hidden'
                       : isMulti
                         ? `flex flex-col min-h-0 h-full rounded-2xl transition-all overflow-hidden ${
                             isEmpty
-                              ? isDragHovered
-                                ? isDraggingCalc
-                                  ? 'border-2 border-[#FB7185] bg-[#F43F5E]/[0.09] ring-2 ring-[#F43F5E]/25'
-                                  : 'border-2 border-[#22D3EE] bg-[#06B6D4]/[0.09] ring-2 ring-[#06B6D4]/25'
-                                : isDropTargetActive
-                                  ? isDraggingCalc
-                                    ? 'border border-dashed border-[#FB7185]/55 bg-[#F43F5E]/[0.03]'
-                                    : 'border border-dashed border-[#22D3EE]/55 bg-[#06B6D4]/[0.03]'
+                              ? isDragHovered && draggingTool
+                                ? draggingTool.theme.dropHoveredEmpty
+                                : isEmptyDropActive && draggingTool
+                                  ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
                                         ? 'bg-[#06B6D4]/[0.03] border-[#22D3EE]/60 ring-2 ring-[#06B6D4]/15'
                                         : 'bg-[#13161D]/70 border-white/[0.15] hover:border-white/[0.24]'
                                     }`
                               : `bg-[#151820] border shadow-2xs ${
-                                  isFocused
-                                    ? isCalc
-                                      ? 'border-[#FB7185]/60 ring-2 ring-[#F43F5E]/15'
-                                      : 'border-[#22D3EE]/60 ring-2 ring-[#06B6D4]/15'
-                                    : 'border-white/[0.10] hover:border-white/[0.18]'
+                                  isDragHovered && draggingTool
+                                    ? draggingTool.theme.dropHoveredOccupied
+                                    : isFocused && paneTool
+                                      ? paneTool.theme.paneFocused
+                                      : 'border-white/[0.10] hover:border-white/[0.18]'
                                 }`
                           }`
                         : 'flex flex-col min-h-0 h-full'
@@ -390,14 +453,10 @@ export default function App() {
                   {/* Per-Pane Compact Tool Switcher Bar (only when pane has a tool in Dual & Quad modes) */}
                   {isMulti && !isEmpty && (
                     <div className="h-9 px-2.5 shrink-0 border-b border-white/[0.08] bg-[#11141B] flex items-center justify-between gap-2 select-none">
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 min-w-0 flex-1 overflow-x-auto py-1 px-0.5">
                         {TOOLS.map((t) => {
                           const TIcon = t.icon
                           const activeInPane = t.id === toolId
-                          const activeColor =
-                            t.id === 'calculator'
-                              ? 'bg-[#F43F5E]/16 text-[#FDA4AF] ring-1 ring-[#F43F5E]/35'
-                              : 'bg-[#06B6D4]/16 text-[#22D3EE] ring-1 ring-[#06B6D4]/35'
                           return (
                             <button
                               key={t.id}
@@ -407,9 +466,9 @@ export default function App() {
                                 setActivePaneIdx(idx)
                                 updatePaneTool(idx, t.id)
                               }}
-                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium transition-all ${
+                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11.5px] font-medium whitespace-nowrap shrink-0 transition-all ${
                                 activeInPane
-                                  ? activeColor
+                                  ? t.theme.switcherActive
                                   : 'text-slate-400 hover:text-slate-200'
                               }`}
                             >
@@ -451,7 +510,7 @@ export default function App() {
                   {/* Tool Instance or Empty Pane Picker */}
                   <div className="flex-1 min-h-0">
                     {isEmpty ? (
-                      isDropTargetActive && draggingTool ? (
+                      isEmptyDropActive && draggingTool ? (
                         <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none pointer-events-none">
                           {(() => {
                             const DragIcon = draggingTool.icon
@@ -484,10 +543,6 @@ export default function App() {
                           <div className="flex flex-wrap items-center justify-center gap-2.5">
                             {TOOLS.map((tool) => {
                               const Icon = tool.icon
-                              const hoverBorder =
-                                tool.id === 'calculator'
-                                  ? 'hover:border-[#FB7185]/60 hover:bg-[#F43F5E]/[0.08]'
-                                  : 'hover:border-[#22D3EE]/60 hover:bg-[#06B6D4]/[0.08]'
                               return (
                                 <button
                                   key={tool.id}
@@ -497,7 +552,7 @@ export default function App() {
                                     setActivePaneIdx(idx)
                                     updatePaneTool(idx, tool.id)
                                   }}
-                                  className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#161922] border border-white/[0.12] ${hoverBorder} shadow-2xs transition-all active:scale-[0.98]`}
+                                  className={`group flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#161922] border border-white/[0.12] ${tool.theme.pickerHover} shadow-2xs transition-all active:scale-[0.98]`}
                                 >
                                   <span
                                     className={`w-6 h-6 rounded-md flex items-center justify-center ${tool.accentClass}`}
@@ -519,11 +574,16 @@ export default function App() {
                         embedded={isMulti}
                         autoFocusInput={viewMode === 'single' && visible}
                       />
-                    ) : (
+                    ) : toolId === 'calculator' ? (
                       <CalculatorTool
                         compact={isCompact}
                         embedded={isMulti}
                         isActivePane={visible && isFocused}
+                      />
+                    ) : (
+                      <FramesToMsTool
+                        compact={isCompact}
+                        embedded={isMulti}
                       />
                     )}
                   </div>
@@ -533,6 +593,31 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      {/* Floating Drag Ghost Preview */}
+      {draggingTool && (
+        <div
+          ref={dragGhostRef}
+          style={{
+            transform: `translate3d(${dragCoordsRef.current.x}px, ${dragCoordsRef.current.y}px, 0) translate(-50%, -50%)`,
+          }}
+          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#161A23]/95 border border-white/[0.16] shadow-xl backdrop-blur-md"
+        >
+          {(() => {
+            const GhostIcon = draggingTool.icon
+            return (
+              <span
+                className={`w-6 h-6 rounded-md flex items-center justify-center ${draggingTool.accentClass}`}
+              >
+                <GhostIcon className="w-3.5 h-3.5" />
+              </span>
+            )
+          })()}
+          <span className="text-[13px] font-medium text-white">
+            {draggingTool.name}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

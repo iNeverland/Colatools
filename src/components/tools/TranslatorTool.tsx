@@ -6,7 +6,9 @@ import {
   Volume2,
   X,
   ChevronDown,
+  Trash2,
 } from 'lucide-react'
+import { usePersistedHistory } from '../../utils/storage'
 
 type LangCode = 'auto' | 'en' | 'zh' | 'ja' | 'es' | 'fr' | 'de'
 type ConcreteLang = Exclude<LangCode, 'auto'>
@@ -177,6 +179,23 @@ interface HistoryRecord {
   to: ConcreteLang
 }
 
+const TRANSLATOR_HISTORY_STORAGE_KEY = 'prism-tools-translator-history'
+
+function isValidHistoryRecord(item: unknown): item is HistoryRecord {
+  if (!item || typeof item !== 'object') return false
+  const record = item as Record<string, unknown>
+  const validLangs = new Set(LANGUAGES.map((l) => l.code))
+  return (
+    typeof record.id === 'string' &&
+    typeof record.sourceText === 'string' &&
+    typeof record.translatedText === 'string' &&
+    typeof record.from === 'string' &&
+    validLangs.has(record.from as ConcreteLang) &&
+    typeof record.to === 'string' &&
+    validLangs.has(record.to as ConcreteLang)
+  )
+}
+
 interface TranslatorToolProps {
   compact?: boolean
   embedded?: boolean
@@ -195,7 +214,10 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
   const [phoneticText, setPhoneticText] = useState<string | undefined>(undefined)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [copied, setCopied] = useState<boolean>(false)
-  const [history, setHistory] = useState<HistoryRecord[]>([])
+  const [history, setHistory, clearHistory] = usePersistedHistory(
+    TRANSLATOR_HISTORY_STORAGE_KEY,
+    isValidHistoryRecord
+  )
 
   const effectiveSourceLang: ConcreteLang = useMemo(() => {
     return sourceLang === 'auto' ? detectLanguage(inputText) : sourceLang
@@ -503,15 +525,16 @@ export const TranslatorTool: React.FC<TranslatorToolProps> = ({
           <span className="text-[12px] font-medium text-slate-300 select-none">
             翻译历史
           </span>
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHistory([])}
-              className="text-[11.5px] text-[#8695AC] hover:text-[#FB7185] transition-colors"
-            >
-              清空
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={clearHistory}
+            disabled={history.length === 0}
+            title="清空本地历史记录"
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-[#8695AC] hover:text-[#FB7185] hover:bg-[#F43F5E]/12 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>清空</span>
+          </button>
         </div>
 
         {history.length === 0 ? (
