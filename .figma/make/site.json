@@ -1,0 +1,10 @@
+{
+  "description": "A desktop productivity hub for users to quickly find and access tools like a translator and calculator through a searchable sidebar.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
