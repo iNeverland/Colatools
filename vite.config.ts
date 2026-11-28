@@ -30,6 +30,7 @@ react(),
       figmaLinkedPackageSourcemaps(),
       tinypngDevProxy(),
       localVideoDevProxy(),
+      beijingTimeDevProxy(),
     ],
     resolve: {
       alias: {
@@ -1269,6 +1270,96 @@ function localVideoDevProxy(): Plugin {
         }
 
         next()
+      })
+    },
+  }
+}
+
+/**
+ * Dev-only middleware returning authoritative Beijing (UTC+8) network time
+ * without browser CORS limitations. Returns 503 when offline so client falls back.
+ */
+function beijingTimeDevProxy(): Plugin {
+  async function probeNetworkUtcMs(): Promise<{ utcMs: number; source: string } | null> {
+    const parseJsonTime = async (
+      url: string,
+      source: string,
+      extract: (json: Record<string, unknown>) => number | null
+    ) => {
+      const t0 = Date.now()
+      const resp = await fetch(url, { signal: AbortSignal.timeout(2500) })
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+      const json = (await resp.json()) as Record<string, unknown>
+      const t1 = Date.now()
+      const utcMs = extract(json)
+      if (!utcMs || !Number.isFinite(utcMs)) throw new Error('Invalid time payload')
+      return { utcMs: utcMs + Math.round((t1 - t0) / 2), source }
+    }
+
+    const parseHeaderDate = async (url: string, source: string) => {
+      const t0 = Date.now()
+      const resp = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(2500) })
+      const dateStr = resp.headers.get('date')
+      const t1 = Date.now()
+      const parsed = dateStr ? Date.parse(dateStr) : NaN
+      if (!Number.isFinite(parsed)) throw new Error('Missing Date header')
+      return { utcMs: parsed + 500 + Math.round((t1 - t0) / 2), source }
+    }
+
+    const probes: Array<() => Promise<{ utcMs: number; source: string }>> = [
+      () =>
+        parseJsonTime('https://f.m.suning.com/api/ct.do', 'suning', (j) =>
+          typeof j.currentTime === 'number' ? j.currentTime : null
+        ),
+      () =>
+        parseJsonTime(
+          'https://acs.m.taobao.com/gw/mtop.common.getTimestamp/',
+          'taobao',
+          (j) => {
+            const data = j.data as { t?: string | number } | undefined
+            const t = Number(data?.t)
+            return Number.isFinite(t) && t > 1e12 ? t : null
+          }
+        ),
+      () => parseHeaderDate('https://www.baidu.com', 'baidu'),
+      () =>
+        parseJsonTime(
+          'https://worldtimeapi.org/api/timezone/Asia/Shanghai',
+          'worldtimeapi',
+          (j) => (typeof j.unixtime === 'number' ? j.unixtime * 1000 : null)
+        ),
+    ]
+
+    for (const probe of probes) {
+      try {
+        return await probe()
+      } catch {
+        // Try next network time source
+      }
+    }
+    return null
+  }
+
+  return {
+    name: 'beijing-time-dev-proxy',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url || '').split('?')[0]
+        if (pathname !== '/__api/time/beijing' || req.method !== 'GET') {
+          return next()
+        }
+
+        const result = await probeNetworkUtcMs()
+        res.setHeader('Content-Type', 'application/json')
+        res.setHeader('Cache-Control', 'no-store')
+        if (!result) {
+          res.statusCode = 503
+          res.end(JSON.stringify({ ok: false }))
+          return
+        }
+        res.statusCode = 200
+        res.end(JSON.stringify({ ok: true, utcMs: result.utcMs, source: result.source }))
       })
     },
   }

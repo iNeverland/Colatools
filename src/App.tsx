@@ -3,6 +3,7 @@ import { Menu, X, Square, Columns2, LayoutGrid, Maximize2, Plus } from 'lucide-r
 import { TOOLS, ToolId } from './types/tools'
 import { Sidebar } from './components/Sidebar'
 import { AppLogo } from './components/AppLogo'
+import { WindowControls, handleWindowDragMouseDown } from './components/WindowControls'
 import { TranslatorTool } from './components/tools/TranslatorTool'
 import { CalculatorTool } from './components/tools/CalculatorTool'
 import { FramesToMsTool } from './components/tools/FramesToMsTool'
@@ -11,6 +12,7 @@ import { ImageCompressTool } from './components/tools/ImageCompressTool'
 import { ImageConvertTool } from './components/tools/ImageConvertTool'
 import { VideoCompressTool } from './components/tools/VideoCompressTool'
 import { VideoConvertTool } from './components/tools/VideoConvertTool'
+import { LifeTimerTool } from './components/tools/LifeTimerTool'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
@@ -80,7 +82,7 @@ export default function App() {
     } catch {
       // Ignore storage errors
     }
-    return 240
+    return 260
   })
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
   const [draggingToolId, setDraggingToolId] = useState<ToolId | null>(null)
@@ -380,9 +382,13 @@ export default function App() {
 
       {/* Right Tool Workspace */}
       <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F7F8FA] dark:bg-[#09090B] overflow-hidden">
-        {/* Minimal Top Header with Top-Right View Mode Switcher */}
-        <header className="h-11 shrink-0 px-4 border-b border-neutral-200/80 bg-[#F7F8FA]/85 dark:border-white/[0.07] dark:bg-[#09090B]/85 backdrop-blur-md flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+        {/* Minimal Top Header with Top-Right View Mode Switcher & Custom Window Controls */}
+        <header
+          data-tauri-drag-region
+          onMouseDown={handleWindowDragMouseDown}
+          className="h-13 shrink-0 px-5 border-b border-neutral-200/80 bg-[#F7F8FA]/85 dark:border-white/[0.07] dark:bg-[#09090B]/85 backdrop-blur-md flex items-center justify-between gap-3 select-none"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -393,47 +399,50 @@ export default function App() {
             </button>
 
             <span
-              className={`w-6 h-6 rounded-md flex items-center justify-center shrink-0 ${
+              className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
                 activeTool
                   ? activeTool.accentClass
                   : 'bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200 dark:bg-white/[0.05] dark:text-neutral-400 dark:ring-white/[0.08]'
               }`}
             >
-              <ActiveIcon className="w-3.5 h-3.5" />
+              <ActiveIcon className="w-4 h-4" />
             </span>
-            <h1 className="text-[13.5px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
+            <h1 className="text-[14px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
               {viewMode === 'single'
                 ? (activeTool?.name ?? '翻译')
                 : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '空'}`}
             </h1>
           </div>
 
-          {/* Top-Right Layout Switcher: Single / Dual / Quad */}
-          <div
-            role="group"
-            aria-label="布局"
-            className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] shrink-0"
-          >
-            {VIEW_OPTIONS.map((option) => {
-              const OptionIcon = option.icon
-              const isSelected = viewMode === option.id
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => handleChangeViewMode(option.id)}
-                  title={option.label}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
-                    isSelected
-                      ? 'bg-white text-neutral-950 shadow-2xs dark:bg-white/[0.12] dark:text-white'
-                      : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
-                  }`}
-                >
-                  <OptionIcon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{option.label}</span>
-                </button>
-              )
-            })}
+          {/* Top-Right Layout Switcher + Custom Window Controls */}
+          <div className="flex items-center gap-1 shrink-0">
+            <div
+              role="group"
+              aria-label="布局"
+              className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] shrink-0"
+            >
+              {VIEW_OPTIONS.map((option) => {
+                const OptionIcon = option.icon
+                const isSelected = viewMode === option.id
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => handleChangeViewMode(option.id)}
+                    title={option.label}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
+                      isSelected
+                        ? 'bg-white text-neutral-950 shadow-2xs dark:bg-white/[0.12] dark:text-white'
+                        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
+                    }`}
+                  >
+                    <OptionIcon className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">{option.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <WindowControls />
           </div>
         </header>
 
@@ -616,6 +625,11 @@ export default function App() {
                       />
                     ) : toolId === 'video-convert' ? (
                       <VideoConvertTool
+                        compact={isCompact}
+                        embedded={isMulti}
+                      />
+                    ) : toolId === 'life-timer' ? (
+                      <LifeTimerTool
                         compact={isCompact}
                         embedded={isMulti}
                       />

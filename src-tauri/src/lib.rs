@@ -336,6 +336,63 @@ async fn tinypng_verify_key(api_key: String) -> Result<TinypngVerifyResult, Stri
   })
 }
 
+#[tauri::command]
+async fn fetch_network_beijing_time() -> Result<u64, String> {
+  let client = reqwest::Client::builder()
+    .timeout(std::time::Duration::from_millis(2800))
+    .build()
+    .map_err(|e| format!("初始化网络请求失败: {e}"))?;
+
+  // 1. Suning sys time (epoch ms)
+  if let Ok(resp) = client.get("https://f.m.suning.com/api/ct.do").send().await {
+    if let Ok(val) = resp.json::<serde_json::Value>().await {
+      if let Some(ms) = val.get("currentTime").and_then(|v| v.as_u64()) {
+        if ms > 1_000_000_000_000 {
+          return Ok(ms);
+        }
+      }
+    }
+  }
+
+  // 2. Taobao timestamp API (epoch ms string)
+  if let Ok(resp) = client
+    .get("https://acs.m.taobao.com/gw/mtop.common.getTimestamp/")
+    .send()
+    .await
+  {
+    if let Ok(val) = resp.json::<serde_json::Value>().await {
+      if let Some(t_str) = val
+        .get("data")
+        .and_then(|d| d.get("t"))
+        .and_then(|v| v.as_str())
+      {
+        if let Ok(ms) = t_str.trim().parse::<u64>() {
+          if ms > 1_000_000_000_000 {
+            return Ok(ms);
+          }
+        }
+      }
+    }
+  }
+
+  // 3. WorldTimeAPI Asia/Shanghai (unixtime seconds -> ms)
+  if let Ok(resp) = client
+    .get("https://worldtimeapi.org/api/timezone/Asia/Shanghai")
+    .send()
+    .await
+  {
+    if let Ok(val) = resp.json::<serde_json::Value>().await {
+      if let Some(sec) = val.get("unixtime").and_then(|v| v.as_u64()) {
+        if sec > 1_000_000_000 {
+          return Ok(sec * 1000);
+        }
+      }
+    }
+  }
+
+  Err("无法获取联网北京时间".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   video::cleanup_temp_dir_on_startup();
@@ -345,6 +402,7 @@ pub fn run() {
       tinypng_compress,
       tinypng_convert,
       tinypng_verify_key,
+      fetch_network_beijing_time,
       video::video_check_ffmpeg,
       video::video_upload_init,
       video::video_upload_chunk,

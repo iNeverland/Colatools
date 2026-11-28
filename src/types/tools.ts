@@ -8,6 +8,7 @@ import {
   ArrowRightLeft,
   FileVideo,
   Repeat,
+  Hourglass,
 } from 'lucide-react'
 
 export type ToolId =
@@ -19,6 +20,7 @@ export type ToolId =
   | 'image-convert'
   | 'video-compress'
   | 'video-convert'
+  | 'life-timer'
 
 export interface ToolTheme {
   paneFocused: string
@@ -207,5 +209,29 @@ export const TOOLS: ToolDefinition[] = [
       'zhuanhuan',
     ],
     shortcutHint: '⌘8',
+  },
+  {
+    id: 'life-timer',
+    name: '生活计时器',
+    icon: Hourglass,
+    accentClass: MONOCHROME_ACCENT_CLASS,
+    theme: MONOCHROME_THEME,
+    keywords: [
+      '生活计时器',
+      '计时器',
+      '作息',
+      '日程',
+      '打工人',
+      '起床',
+      '上班',
+      '下班',
+      '睡觉',
+      'supermatafly',
+      'life',
+      'timer',
+      'workday',
+      'shenghuo',
+    ],
+    shortcutHint: '⌘9',
   },
 ]
