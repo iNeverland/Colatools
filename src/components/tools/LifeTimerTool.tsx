@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { Gamepad2, Maximize2, Minimize2, Moon, RotateCcw } from 'lucide-react'
+import { getCurrentWindow, LogicalPosition, LogicalSize } from '@tauri-apps/api/window'
+import { isTauriWindowAvailable } from '../WindowControls'
 import {
   ActInfo,
   BOUNDARY_EVENING_SUBWAY,
@@ -22,14 +24,25 @@ import { createDualWorldBuffers, renderDualWorldFrame } from '../../utils/lifeTi
 import { LifeTimerWebGLRenderer } from '../../utils/lifeTimerWebGL'
 import {
   clearNetworkBeijingTime,
+  getBeijingDateParts,
   getBeijingMinutesOfDay,
   isUsingNetworkBeijingTime,
   syncNetworkBeijingTime,
 } from '../../utils/networkBeijingTime'
+import {
+  DayModeOverride,
+  DayTypeInfo,
+  formatWeekdayZh,
+  getDayScheduleType,
+  syncChinaHolidays,
+} from '../../utils/chinaHolidayCalendar'
 
 interface LifeTimerToolProps {
   compact?: boolean
   embedded?: boolean
+  floatingCapsule?: boolean
+  onEnterFloatingCapsule?: () => void
+  onExitFloatingCapsule?: () => void
 }
 
 interface MilestoneField {
@@ -46,16 +59,33 @@ const MILESTONE_FIELDS: MilestoneField[] = [
   { key: 'sleepTime', label: '睡觉', targetX: BOUNDARY_SLEEP + 1 },
 ]
 
+function isRestSleepTime(minutesOfDay: number): boolean {
+  const norm = ((minutesOfDay % 1440) + 1440) % 1440
+  return norm < 6 * 60 || norm >= 20 * 60
+}
+
 export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
   compact = false,
   embedded = false,
+  floatingCapsule = false,
+  onEnterFloatingCapsule,
+  onExitFloatingCapsule,
 }) => {
   const [schedule, setSchedule] = useState<ScheduleConfig>(() => loadStoredSchedule())
   const [followRealtime, setFollowRealtime] = useState<boolean>(true)
+  const [isMinimized, setIsMinimized] = useState<boolean>(false)
+  const [dayModeOverride, setDayModeOverride] = useState<DayModeOverride>('auto')
+  const [dayType, setDayType] = useState<DayTypeInfo>(() =>
+    getDayScheduleType(getBeijingDateParts(), 'auto')
+  )
+  const [dateParts, setDateParts] = useState(() => getBeijingDateParts())
   const [webglError, setWebglError] = useState<string | null>(null)
 
   const initialMin = getBeijingMinutesOfDay()
-  const initialX = minutesToTrackX(initialMin, schedule)
+  const initialIsRest = dayType.isRestDay
+  const initialX = initialIsRest
+    ? wrapTrackX((initialMin / 1440) * TRACK_WIDTH)
+    : minutesToTrackX(initialMin, schedule)
 
   const [uiState, setUiState] = useState<{
     timeStr: string
@@ -64,11 +94,29 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
     countdownText: string
   }>(() => {
     const cd = getNextMilestoneCountdown(initialMin, schedule)
+    const initialSleep = initialIsRest ? isRestSleepTime(initialMin) : false
+    const initialAct: ActInfo = initialIsRest
+      ? {
+          id: 'rest-gaming',
+          isSleepPhase: initialSleep,
+          isOvertime: false,
+          isLampOn: !initialSleep,
+          actProgress: initialMin / 1440,
+        }
+      : getActInfo(initialX, initialMin, schedule)
     return {
       timeStr: formatMinutesToHHMM(initialMin),
       lensX: initialX,
-      actInfo: getActInfo(initialX, initialMin, schedule),
-      countdownText: `距离${cd.label}还剩${cd.formattedDuration}`,
+      actInfo: initialAct,
+      countdownText: initialIsRest
+        ? initialSleep
+          ? dayType.holidayName
+            ? `${dayType.holidayName} · 晚安好梦`
+            : '晚安好梦'
+          : dayType.holidayName
+            ? `${dayType.holidayName} · happy中`
+            : 'happy中'
+        : `距离${cd.label}还剩${cd.formattedDuration}`,
     }
   })
 
@@ -82,6 +130,9 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
 
   const followRealtimeRef = useRef(followRealtime)
   followRealtimeRef.current = followRealtime
+
+  const dayTypeRef = useRef(dayType)
+  dayTypeRef.current = dayType
 
   const simRef = useRef({
     lensX: initialX,
@@ -102,13 +153,32 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
     saveStoredSchedule(schedule)
   }, [schedule])
 
-  // Sync authoritative network Beijing time on mount, online/offline transitions, and periodically
+  const dayModeOverrideRef = useRef(dayModeOverride)
+  dayModeOverrideRef.current = dayModeOverride
+
+  const refreshDayStatus = useCallback(() => {
+    const parts = getBeijingDateParts()
+    setDateParts(parts)
+    setDayType(getDayScheduleType(parts, dayModeOverrideRef.current))
+  }, [])
+
+  useEffect(() => {
+    refreshDayStatus()
+  }, [dayModeOverride, refreshDayStatus])
+
+  // Sync authoritative network Beijing time and China statutory holiday calendar
   useEffect(() => {
     let cancelled = false
 
     const runSync = async () => {
       if (cancelled) return
       await syncNetworkBeijingTime()
+      if (cancelled) return
+      const parts = getBeijingDateParts()
+      await syncChinaHolidays(parts.year)
+      if (!cancelled) {
+        refreshDayStatus()
+      }
     }
 
     void runSync()
@@ -118,6 +188,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
     }
     const handleOffline = () => {
       clearNetworkBeijingTime()
+      refreshDayStatus()
     }
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
@@ -133,6 +204,8 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
     const intervalId = window.setInterval(() => {
       if (!isUsingNetworkBeijingTime()) {
         void runSync()
+      } else {
+        refreshDayStatus()
       }
     }, 30_000)
     const periodicResyncId = window.setInterval(() => {
@@ -147,7 +220,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
       window.clearInterval(intervalId)
       window.clearInterval(periodicResyncId)
     }
-  }, [])
+  }, [refreshDayStatus])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -172,8 +245,15 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
       const timeSec = now / 1000
       const sim = simRef.current
       const sched = scheduleRef.current
+      const currentDayType = dayTypeRef.current
+      const isRest = currentDayType.isRestDay
 
-      if (!sim.isDragging && followRealtimeRef.current) {
+      if (isRest) {
+        sim.isDragging = false
+        sim.lensX = TRACK_WIDTH * 0.5
+        sim.targetX = TRACK_WIDTH * 0.5
+        sim.velX = 0
+      } else if (!sim.isDragging && followRealtimeRef.current) {
         const realMin = getBeijingMinutesOfDay()
         const desiredX = minutesToTrackX(realMin, sched)
         let delta = desiredX - sim.lensX
@@ -213,11 +293,21 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
       sim.tilt += sim.tiltVel * dt
 
       const wrappedX = wrapTrackX(sim.lensX)
-      const mappedMinutes =
-        followRealtimeRef.current && !sim.isDragging
+      const mappedMinutes = isRest
+        ? getBeijingMinutesOfDay()
+        : followRealtimeRef.current && !sim.isDragging
           ? getBeijingMinutesOfDay()
           : trackXToMinutes(wrappedX, sched)
-      const actInfo = getActInfo(wrappedX, mappedMinutes, sched)
+      const restSleep = isRest ? isRestSleepTime(mappedMinutes) : false
+      const actInfo: ActInfo = isRest
+        ? {
+            id: 'rest-gaming',
+            isSleepPhase: restSleep,
+            isOvertime: false,
+            isLampOn: !restSleep,
+            actProgress: mappedMinutes / 1440,
+          }
+        : getActInfo(wrappedX, mappedMinutes, sched)
 
       renderDualWorldFrame(buffersRef.current, wrappedX, timeSec, actInfo)
 
@@ -238,6 +328,8 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
           scaleY: sim.scaleY,
           tilt: sim.tilt,
           timeSec,
+          fullColor: isRest,
+          hideLens: isRest,
         },
         canvas.width,
         canvas.height
@@ -247,7 +339,15 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
         sim.lastUiSyncMs = now
         const nextTimeStr = formatMinutesToHHMM(mappedMinutes)
         const cd = getNextMilestoneCountdown(mappedMinutes, sched)
-        const nextCountdownText = `距离${cd.label}还剩${cd.formattedDuration}`
+        const nextCountdownText = isRest
+          ? restSleep
+            ? currentDayType.holidayName
+              ? `${currentDayType.holidayName} · 晚安好梦`
+              : '晚安好梦'
+            : currentDayType.holidayName
+              ? `${currentDayType.holidayName} · happy中`
+              : 'happy中'
+          : `距离${cd.label}还剩${cd.formattedDuration}`
         setUiState((prev) => {
           if (
             prev.timeStr === nextTimeStr &&
@@ -295,10 +395,14 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
   const syncToRealtime = useCallback(() => {
     setFollowRealtime(true)
     const realMin = getBeijingMinutesOfDay()
-    jumpToTrackX(minutesToTrackX(realMin, scheduleRef.current), false)
+    const targetX = dayTypeRef.current.isRestDay
+      ? wrapTrackX((realMin / 1440) * TRACK_WIDTH)
+      : minutesToTrackX(realMin, scheduleRef.current)
+    jumpToTrackX(targetX, false)
   }, [jumpToTrackX])
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dayTypeRef.current.isRestDay) return
     if (e.button !== 0) return
     const el = trackRef.current
     if (!el) return
@@ -349,6 +453,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
   }
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    if (dayTypeRef.current.isRestDay) return
     e.preventDefault()
     setFollowRealtime(false)
     const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -359,6 +464,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (dayTypeRef.current.isRestDay) return
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault()
       setFollowRealtime(false)
@@ -395,29 +501,242 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
 
   const lensLeftPercent = (uiState.lensX / TRACK_WIDTH) * 100
 
+  const startCapsuleWindowDrag = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    if (!floatingCapsule || !isTauriWindowAvailable() || e.button !== 0) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest('button, [data-no-drag="true"]')) return
+    void getCurrentWindow().startDragging()
+  }, [floatingCapsule])
+
+  const startProportionalResize = useCallback(
+    async (
+      dir: 'n' | 's' | 'w' | 'e' | 'nw' | 'ne' | 'sw' | 'se',
+      e: React.PointerEvent<HTMLDivElement>
+    ) => {
+      if (!floatingCapsule || !isTauriWindowAvailable() || e.button !== 0) return
+      e.preventDefault()
+      e.stopPropagation()
+
+      const win = getCurrentWindow()
+      const dpr = window.devicePixelRatio || 1
+      const startScreenX = e.screenX
+      const startScreenY = e.screenY
+
+      let startW = 560
+      let startH = 168
+      let startX = 0
+      let startY = 0
+      try {
+        const [size, pos] = await Promise.all([win.innerSize(), win.outerPosition()])
+        startW = size.width / dpr
+        startH = size.height / dpr
+        startX = pos.x / dpr
+        startY = pos.y / dpr
+      } catch {
+        return
+      }
+
+      const aspect = 176 / 50
+      const heightForWidth = (w: number) => Math.max(102, Math.round((w - 16) / aspect + 16))
+      let pendingFrame = 0
+      let latestMove: PointerEvent | null = null
+
+      const applyResize = async (moveEvent: PointerEvent) => {
+        const dx = moveEvent.screenX - startScreenX
+        const dy = moveEvent.screenY - startScreenY
+
+        let deltaW = 0
+        if (dir === 'e' || dir === 'ne' || dir === 'se') {
+          deltaW = dx
+        } else if (dir === 'w' || dir === 'nw' || dir === 'sw') {
+          deltaW = -dx
+        } else if (dir === 's') {
+          deltaW = dy * aspect
+        } else if (dir === 'n') {
+          deltaW = -dy * aspect
+        }
+
+        if ((dir === 'nw' || dir === 'ne' || dir === 'sw' || dir === 'se') && Math.abs(dy) * aspect > Math.abs(dx)) {
+          deltaW = dir === 'nw' || dir === 'ne' ? -dy * aspect : dy * aspect
+        }
+
+        const newW = Math.max(320, Math.min(960, Math.round(startW + deltaW)))
+        const newH = heightForWidth(newW)
+
+        const anchorsRight = dir === 'w' || dir === 'nw' || dir === 'sw'
+        const anchorsBottom = dir === 'n' || dir === 'nw' || dir === 'ne'
+        const newX = anchorsRight ? Math.round(startX + (startW - newW)) : startX
+        const newY = anchorsBottom ? Math.round(startY + (startH - newH)) : startY
+
+        try {
+          if (anchorsRight || anchorsBottom) {
+            await win.setPosition(new LogicalPosition(newX, newY))
+          }
+          await win.setSize(new LogicalSize(newW, newH))
+        } catch {
+          // Ignore resize errors
+        }
+      }
+
+      const onPointerMove = (moveEvent: PointerEvent) => {
+        latestMove = moveEvent
+        if (pendingFrame) return
+        pendingFrame = window.requestAnimationFrame(() => {
+          pendingFrame = 0
+          if (latestMove) {
+            void applyResize(latestMove)
+          }
+        })
+      }
+
+      const cleanup = () => {
+        if (pendingFrame) window.cancelAnimationFrame(pendingFrame)
+        window.removeEventListener('pointermove', onPointerMove)
+        window.removeEventListener('pointerup', cleanup)
+        window.removeEventListener('pointercancel', cleanup)
+      }
+
+      window.addEventListener('pointermove', onPointerMove)
+      window.addEventListener('pointerup', cleanup)
+      window.addEventListener('pointercancel', cleanup)
+    },
+    [floatingCapsule]
+  )
+
+  const effectiveMinimized = floatingCapsule || isMinimized
+
   return (
-    <div className="h-full min-h-0 flex flex-col">
+    <div className="w-full h-full min-h-0 flex flex-col">
       <div
-        className={`flex-1 min-h-0 overflow-y-auto flex items-center justify-center ${
-          embedded
-            ? 'bg-[#0B0C10]'
-            : 'rounded-xl bg-[#0B0C10] border border-neutral-200/90 dark:border-white/[0.08] shadow-sm'
+        onMouseDown={floatingCapsule ? startCapsuleWindowDrag : undefined}
+        className={`group relative flex-1 min-h-0 flex items-center justify-center ${
+          floatingCapsule
+            ? 'bg-transparent overflow-hidden'
+            : embedded
+              ? 'overflow-y-auto bg-white dark:bg-[#0B0C10]'
+              : 'overflow-y-auto rounded-xl bg-white dark:bg-[#0B0C10] border border-neutral-200/90 dark:border-white/[0.08] shadow-sm'
         }`}
       >
+        {floatingCapsule && (
+          <>
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('n', e)} className="absolute top-0 left-3 right-3 h-2 z-30 cursor-ns-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('s', e)} className="absolute bottom-0 left-3 right-3 h-2 z-30 cursor-ns-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('w', e)} className="absolute left-0 top-3 bottom-3 w-2 z-30 cursor-ew-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('e', e)} className="absolute right-0 top-3 bottom-3 w-2 z-30 cursor-ew-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('nw', e)} className="absolute top-0 left-0 w-3 h-3 z-30 cursor-nwse-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('ne', e)} className="absolute top-0 right-0 w-3 h-3 z-30 cursor-nesw-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('sw', e)} className="absolute bottom-0 left-0 w-3 h-3 z-30 cursor-nesw-resize" />
+            <div data-no-drag="true" onPointerDown={(e) => void startProportionalResize('se', e)} className="absolute bottom-0 right-0 w-3 h-3 z-30 cursor-nwse-resize" />
+          </>
+        )}
+
+        {effectiveMinimized && (
+          <button
+            type="button"
+            data-no-drag="true"
+            onClick={() => {
+              if (floatingCapsule) {
+                onExitFloatingCapsule?.()
+              } else {
+                setIsMinimized(false)
+              }
+            }}
+            title="展开完整界面"
+            aria-label="展开完整界面"
+            className={`absolute z-40 inline-flex items-center justify-center w-6 h-6 rounded-full bg-neutral-100/95 border border-neutral-200/90 text-neutral-600 hover:text-neutral-950 hover:border-neutral-300 dark:bg-[#14161F]/95 dark:border-white/[0.14] dark:text-neutral-300 dark:hover:text-white dark:hover:border-white/35 shadow-sm transition-opacity duration-150 cursor-pointer opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto ${
+              floatingCapsule ? 'top-1.5 right-2.5' : 'top-3 right-3'
+            }`}
+          >
+            <Maximize2 className="w-3 h-3" />
+          </button>
+        )}
+
         <div
-          className={`w-full max-w-3xl mx-auto flex flex-col items-center ${
-            compact ? 'p-3.5 space-y-3' : 'px-5 py-6 sm:px-8 sm:py-7 space-y-4'
+          className={`w-full mx-auto flex flex-col items-center ${
+            floatingCapsule
+              ? 'max-w-none p-0'
+              : compact
+                ? 'max-w-3xl p-3.5 space-y-3'
+                : 'max-w-3xl px-5 py-6 sm:px-8 sm:py-7 space-y-4'
           }`}
         >
-          {/* Countdown to Next Milestone above the Pill Capsule */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#14161F] border border-white/[0.10] text-[13px] font-medium text-neutral-200 shadow-sm tabular-nums">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-            <span>{uiState.countdownText}</span>
-          </div>
+          {/* Top Status Row: Countdown / Rest Status Pill + Mode Switcher + Minimize */}
+          {!effectiveMinimized && (
+            <div className="w-full flex flex-wrap items-center justify-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-800 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-200 text-[13px] font-medium shadow-xs dark:shadow-sm tabular-nums">
+                {dayType.isRestDay ? (
+                  uiState.actInfo.isSleepPhase ? (
+                    <>
+                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
+                      <Moon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                    </>
+                  ) : (
+                    <>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+                      <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#34D399]" />
+                    </>
+                  )
+                ) : (
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                )}
+                <span>{uiState.countdownText}</span>
+              </div>
+
+              <div
+                role="group"
+                aria-label="工作日与休息日模式切换"
+                className="inline-flex items-center p-0.5 rounded-full bg-neutral-100/90 border border-neutral-200/90 dark:bg-[#14161F] dark:border-white/[0.08] text-[11px]"
+              >
+                {(
+                  [
+                    { id: 'auto', label: '自动' },
+                    { id: 'workday', label: '工作日' },
+                    { id: 'restday', label: '休息日' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = dayModeOverride === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDayModeOverride(opt.id)}
+                      className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-white text-neutral-900 shadow-xs font-medium dark:bg-white/[0.12] dark:text-white dark:shadow-none'
+                          : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (onEnterFloatingCapsule) {
+                    onEnterFloatingCapsule()
+                  } else {
+                    setIsMinimized(true)
+                  }
+                }}
+                title="悬浮置顶（仅显示胶囊）"
+                aria-label="悬浮置顶（仅显示胶囊）"
+                className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
+              >
+                <Minimize2 className="w-3 h-3" />
+              </button>
+            </div>
+          )}
 
           {/* Rounded Outer Bevel Housing + 176x50 Pill Track */}
           <div className="w-full">
-            <div className="relative rounded-full p-2 sm:p-2.5 bg-gradient-to-b from-[#2A2D36] via-[#1B1D24] to-[#121318] border border-white/[0.10] shadow-[0_14px_34px_rgba(0,0,0,0.65),inset_0_1px_1px_rgba(255,255,255,0.14)]">
+            <div
+              className={`relative rounded-full ${
+                floatingCapsule ? 'p-2' : 'p-2 sm:p-2.5'
+              } bg-gradient-to-b from-neutral-200 via-neutral-100 to-neutral-200/90 border border-neutral-300/80 shadow-[0_10px_28px_rgba(15,23,42,0.10),inset_0_1px_1px_rgba(255,255,255,0.9)] dark:from-[#2A2D36] dark:via-[#1B1D24] dark:to-[#121318] dark:border-white/[0.10] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.14)]`}
+            >
               <div
                 ref={trackRef}
                 role="slider"
@@ -433,7 +752,9 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                 onDoubleClick={syncToRealtime}
                 onWheel={handleWheel}
                 onKeyDown={handleKeyDown}
-                className="relative w-full aspect-[176/50] rounded-full overflow-hidden bg-[#0E1016] shadow-[inset_0_4px_14px_rgba(0,0,0,0.85)] cursor-grab active:cursor-grabbing select-none touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/70"
+                className={`relative w-full aspect-[176/50] rounded-full overflow-hidden bg-[#0E1016] shadow-[inset_0_4px_14px_rgba(0,0,0,0.85)] select-none touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]/70 ${
+                  dayType.isRestDay ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+                }`}
               >
                 {webglError ? (
                   <div className="h-full w-full flex items-center justify-center text-[12px] text-rose-400">
@@ -485,44 +806,75 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
             </div>
           </div>
 
-          {/* 5 Schedule Milestone Pills (Editable Times + Click to Jump) */}
-          <div className="w-full flex flex-wrap items-center justify-center gap-2">
-            {MILESTONE_FIELDS.map((field) => {
-              const isActive = activeMilestoneKey === field.key
-              const value = schedule[field.key]
-              return (
-                <div
-                  key={field.key}
-                  onClick={() => jumpToTrackX(field.targetX)}
-                  title={`点击跳转至${field.label}，或修改时间`}
-                  className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-white/[0.10] border-white/75 text-white shadow-[0_0_16px_rgba(255,255,255,0.10)]'
-                      : 'bg-[#14161F] border-white/[0.12] text-neutral-400 hover:border-white/30 hover:text-neutral-200'
-                  }`}
-                >
-                  <input
-                    type="time"
-                    value={value}
-                    aria-label={`${field.label}时间`}
-                    onClick={(e) => e.stopPropagation()}
-                    onChange={(e) => handleScheduleChange(field.key, e.target.value)}
-                    className="bg-transparent border-0 p-0 text-[12px] font-mono tabular-nums font-medium text-inherit focus:outline-none cursor-pointer [&::-webkit-calendar-picker-indicator]:invert [&::-webkit-calendar-picker-indicator]:opacity-40 [&::-webkit-calendar-picker-indicator]:hover:opacity-90 [&::-webkit-calendar-picker-indicator]:w-3 [&::-webkit-calendar-picker-indicator]:h-3"
-                  />
-                  <span className="text-[12px] font-medium select-none">{field.label}</span>
-                </div>
-              )
-            })}
-            <button
-              type="button"
-              onClick={syncToRealtime}
-              title="恢复跟随当前真实时间"
-              aria-label="恢复跟随当前真实时间"
-              className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#14161F] border border-white/[0.10] text-neutral-400 hover:text-white hover:border-white/30 transition-colors"
-            >
-              <RotateCcw className="w-3 h-3" />
-            </button>
-          </div>
+          {/* Bottom Area: Rest Day Single-State Bar OR 5 Weekday Schedule Milestone Pills */}
+          {!effectiveMinimized && (dayType.isRestDay ? (
+            <div className="w-full flex flex-wrap items-center justify-center gap-2">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neutral-100/90 border border-emerald-500/25 text-neutral-700 dark:bg-[#14161F] dark:border-emerald-400/25 dark:text-neutral-200 text-[12px] shadow-xs dark:shadow-sm">
+                <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-300 font-medium">
+                  {dateParts.dateStr} {formatWeekdayZh(dateParts.weekday)}
+                </span>
+                <span className="text-neutral-300 dark:text-white/20">·</span>
+                <span className="text-neutral-700 dark:text-neutral-300">全天休息不限时</span>
+                <span className="text-neutral-300 dark:text-white/20">·</span>
+                <span className="text-neutral-500 dark:text-neutral-400">
+                  {dayType.source === 'network'
+                    ? '已联网同步中国节假日'
+                    : dayType.source === 'cache'
+                      ? '已读取节假日缓存'
+                      : '按周末识别'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={syncToRealtime}
+                title="恢复跟随当前真实时间"
+                aria-label="恢复跟随当前真实时间"
+                className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <div className="w-full flex flex-wrap items-center justify-center gap-2">
+              {MILESTONE_FIELDS.map((field) => {
+                const isActive = activeMilestoneKey === field.key
+                const value = schedule[field.key]
+                return (
+                  <div
+                    key={field.key}
+                    onClick={() => jumpToTrackX(field.targetX)}
+                    title={`点击跳转至${field.label}，或修改时间`}
+                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-neutral-900 border-neutral-900 text-white shadow-sm dark:bg-white/[0.10] dark:border-white/75 dark:text-white dark:shadow-[0_0_16px_rgba(255,255,255,0.10)]'
+                        : 'bg-neutral-100/85 border-neutral-200/90 text-neutral-600 hover:border-neutral-300 hover:text-neutral-900 dark:bg-[#14161F] dark:border-white/[0.12] dark:text-neutral-400 dark:hover:border-white/30 dark:hover:text-neutral-200'
+                    }`}
+                  >
+                    <input
+                      type="time"
+                      value={value}
+                      aria-label={`${field.label}时间`}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => handleScheduleChange(field.key, e.target.value)}
+                      className={`bg-transparent border-0 p-0 text-[12px] font-mono tabular-nums font-medium text-inherit focus:outline-none cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:hover:opacity-90 [&::-webkit-calendar-picker-indicator]:w-3 [&::-webkit-calendar-picker-indicator]:h-3 dark:[&::-webkit-calendar-picker-indicator]:invert ${
+                        isActive ? '[&::-webkit-calendar-picker-indicator]:invert' : ''
+                      }`}
+                    />
+                    <span className="text-[12px] font-medium select-none">{field.label}</span>
+                  </div>
+                )
+              })}
+              <button
+                type="button"
+                onClick={syncToRealtime}
+                title="恢复跟随当前真实时间"
+                aria-label="恢复跟随当前真实时间"
+                className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+              </button>
+            </div>
+          ))}
         </div>
       </div>
     </div>

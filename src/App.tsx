@@ -1,9 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Menu, X, Square, Columns2, LayoutGrid, Maximize2, Plus } from 'lucide-react'
+import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window'
 import { TOOLS, ToolId } from './types/tools'
 import { Sidebar } from './components/Sidebar'
 import { AppLogo } from './components/AppLogo'
-import { WindowControls, handleWindowDragMouseDown } from './components/WindowControls'
+import {
+  WindowControls,
+  handleWindowDragMouseDown,
+  isTauriWindowAvailable,
+} from './components/WindowControls'
 import { TranslatorTool } from './components/tools/TranslatorTool'
 import { CalculatorTool } from './components/tools/CalculatorTool'
 import { FramesToMsTool } from './components/tools/FramesToMsTool'
@@ -85,6 +90,12 @@ export default function App() {
     return 260
   })
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
+  const [isCapsuleFloating, setIsCapsuleFloating] = useState<boolean>(false)
+  const prevWindowBoundsRef = useRef<{
+    width: number
+    height: number
+    wasMaximized: boolean
+  } | null>(null)
   const [draggingToolId, setDraggingToolId] = useState<ToolId | null>(null)
   const [dragOverPaneIdx, setDragOverPaneIdx] = useState<number | null>(null)
   const dragGhostRef = useRef<HTMLDivElement | null>(null)
@@ -321,6 +332,72 @@ export default function App() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [safeActiveIdx])
+
+  const enterFloatingCapsule = async () => {
+    document.documentElement.classList.add('capsule-mini')
+    setIsCapsuleFloating(true)
+
+    if (!isTauriWindowAvailable()) return
+    try {
+      const win = getCurrentWindow()
+      const wasMaximized = await win.isMaximized()
+      const dpr = window.devicePixelRatio || 1
+      let width = 1120
+      let height = 740
+      if (!wasMaximized) {
+        const inner = await win.innerSize()
+        width = Math.max(720, Math.round(inner.width / dpr))
+        height = Math.max(540, Math.round(inner.height / dpr))
+      }
+      prevWindowBoundsRef.current = { width, height, wasMaximized }
+
+      if (wasMaximized) {
+        await win.unmaximize()
+      }
+      await win.setShadow(false)
+      await win.setResizable(false)
+      await win.setMinSize(new LogicalSize(320, 102))
+      await win.setSize(new LogicalSize(560, 171))
+      await win.setAlwaysOnTop(true)
+    } catch {
+      // Ignore window resize errors in restricted environments
+    }
+  }
+
+  const exitFloatingCapsule = async () => {
+    document.documentElement.classList.remove('capsule-mini')
+    setIsCapsuleFloating(false)
+
+    if (!isTauriWindowAvailable()) return
+    try {
+      const win = getCurrentWindow()
+      await win.setAlwaysOnTop(false)
+      await win.setShadow(true)
+      await win.setResizable(true)
+      await win.setMinSize(new LogicalSize(720, 540))
+      const prev = prevWindowBoundsRef.current
+      await win.setSize(new LogicalSize(prev?.width ?? 1120, prev?.height ?? 740))
+      await win.center()
+      if (prev?.wasMaximized) {
+        await win.maximize()
+      }
+    } catch {
+      // Ignore window restore errors
+    }
+  }
+
+  if (isCapsuleFloating) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-transparent p-0 overflow-hidden">
+        <div className="w-full h-full flex items-center justify-center">
+          <LifeTimerTool
+            floatingCapsule
+            onExitFloatingCapsule={() => void exitFloatingCapsule()}
+          />
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="h-full w-full flex bg-[#F7F8FA] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 overflow-hidden">
@@ -632,6 +709,7 @@ export default function App() {
                       <LifeTimerTool
                         compact={isCompact}
                         embedded={isMulti}
+                        onEnterFloatingCapsule={() => void enterFloatingCapsule()}
                       />
                     ) : (
                       <FramesToMsTool

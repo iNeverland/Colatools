@@ -1247,6 +1247,511 @@ function drawLittleHouseIcon(p: PixelWorldPainter, cx: number, topY: number) {
   }
 }
 
+function drawGamepadIcon(p: PixelWorldPainter, cx: number, topY: number, timeSec: number) {
+  const bodyIn: [number, number, number] = [232, 238, 255]
+  const bodyShade: [number, number, number] = [176, 186, 224]
+  const bodyEm: [number, number, number] = [56, 72, 130]
+  const outBody: [number, number, number] = [174, 178, 188]
+  const pulse = 0.8 + 0.2 * Math.sin(timeSec * 4.5)
+
+  // Controller top bar & center body (y = topY + 1 .. topY + 5)
+  for (let dy = 1; dy <= 5; dy++) {
+    const xStart = dy === 1 ? -5 : -6
+    const xEnd = dy === 1 ? 5 : 6
+    for (let dx = xStart; dx <= xEnd; dx++) {
+      const col = dy >= 4 ? bodyShade : bodyIn
+      p.setFg(cx + dx, topY + dy, col, outBody, bodyEm, [10, 12, 16])
+    }
+  }
+
+  // Left & right ergonomic grips (y = topY + 6 .. topY + 8)
+  for (let dy = 6; dy <= 8; dy++) {
+    const w = dy === 8 ? 2 : 3
+    for (let i = 0; i < w; i++) {
+      p.setFg(cx - 6 + i, topY + dy, bodyShade, outBody, bodyEm, [10, 12, 16])
+      p.setFg(cx + 6 - i, topY + dy, bodyShade, outBody, bodyEm, [10, 12, 16])
+    }
+  }
+
+  // Glowing D-pad (left)
+  const dpadIn: [number, number, number] = [64, 240, 255]
+  const dpadEm: [number, number, number] = [28 * pulse, 165 * pulse, 210 * pulse]
+  p.setFg(cx - 4, topY + 3, dpadIn, [110, 114, 122], dpadEm)
+  p.setFg(cx - 3, topY + 2, dpadIn, [110, 114, 122], dpadEm)
+  p.setFg(cx - 3, topY + 3, dpadIn, [110, 114, 122], dpadEm)
+  p.setFg(cx - 3, topY + 4, dpadIn, [110, 114, 122], dpadEm)
+  p.setFg(cx - 2, topY + 3, dpadIn, [110, 114, 122], dpadEm)
+
+  // Glowing ABXY buttons (right)
+  p.setFg(cx + 3, topY + 2, [255, 110, 196], [116, 120, 128], [190 * pulse, 45 * pulse, 130 * pulse])
+  p.setFg(cx + 4, topY + 3, [255, 212, 86], [128, 132, 140], [185 * pulse, 135 * pulse, 28 * pulse])
+  p.setFg(cx + 2, topY + 3, [96, 232, 255], [118, 122, 130], [42 * pulse, 160 * pulse, 200 * pulse])
+  p.setFg(cx + 3, topY + 4, [112, 246, 152], [122, 126, 134], [48 * pulse, 175 * pulse, 88 * pulse])
+}
+
+function drawRestDayFloor(p: PixelWorldPainter, isNight: boolean) {
+  for (let y = 78; y < SCENE_HEIGHT; y++) {
+    for (let x = 0; x < SCENE_WIDTH; x++) {
+      const thresh = bayerThreshold(x, y)
+      const isTopEdge = y === 78
+      const isTrim = y === 79 || y === 80
+      let inColor: [number, number, number] = isNight
+        ? isTopEdge
+          ? [86, 74, 96]
+          : isTrim
+            ? [54, 46, 66]
+            : [28, 24, 40]
+        : isTopEdge
+          ? [178, 134, 96]
+          : isTrim
+            ? [124, 88, 64]
+            : [68, 48, 44]
+      let outColor: [number, number, number] = isTopEdge
+        ? [134, 136, 140]
+        : isTrim
+          ? [92, 94, 98]
+          : [58, 60, 65]
+
+      if (y >= 82) {
+        const depth = (y - 82) / 18
+        const plankSeam = (x + (Math.floor((y - 82) / 4) % 2) * 12) % 24 === 0 || y % 4 === 2 ? 1 : 0
+        if (depth * 0.45 + plankSeam * 0.25 > thresh) {
+          inColor = [inColor[0] - 8, inColor[1] - 6, inColor[2] - 4]
+          outColor = [outColor[0] - 8, outColor[1] - 8, outColor[2] - 7]
+        }
+      }
+
+      p.setBg(x, y, inColor, outColor)
+    }
+  }
+}
+
+function drawRestDayGamingRoom(p: PixelWorldPainter, timeSec: number, isNight: boolean) {
+  // Cozy apartment wall across full 352px width (warm-indigo by day, deep midnight by night)
+  for (let y = 0; y < 78; y++) {
+    for (let x = 0; x < SCENE_WIDTH; x++) {
+      const grad = y / 77
+      const dither = grad > bayerThreshold(x, y) ? 1 : 0
+      const inWall: [number, number, number] = isNight
+        ? dither
+          ? [18, 18, 34]
+          : [28, 26, 48]
+        : dither
+          ? [42, 38, 64]
+          : [62, 52, 82]
+      const outWall: [number, number, number] = dither ? [66, 68, 74] : [80, 82, 88]
+      p.setBg(x, y, inWall, outWall)
+    }
+  }
+
+  const nightDim = isNight ? 0.5 : 1
+
+  // Two cozy room bays tiled seamlessly (offset 0 and 176)
+  for (const offsetX of [0, 176]) {
+    // Window: bright daylight sky by day, starry night sky by night
+    const wx = offsetX + 18
+    p.fillRectBg(wx, 12, 34, 34, isNight ? [20, 20, 36] : [34, 32, 52], [54, 56, 60])
+    if (isNight) {
+      p.fillRectBg(wx + 2, 14, 30, 30, [14, 22, 52], [44, 46, 52], [4, 8, 20])
+      // Twinkling stars & crescent moon
+      const twinkle = 0.75 + 0.25 * Math.sin(timeSec * 2.4 + offsetX)
+      p.setBg(wx + 10, 19, [232, 240, 255], [140, 142, 146], [85 * twinkle, 95 * twinkle, 130 * twinkle])
+      p.setBg(wx + 22, 22, [232, 240, 255], [140, 142, 146], [85 * twinkle, 95 * twinkle, 130 * twinkle])
+      p.setBg(wx + 12, 35, [212, 224, 255], [130, 132, 136], [65 * twinkle, 75 * twinkle, 110 * twinkle])
+      // Moon
+      p.fillRectBg(wx + 21, 33, 3, 4, [246, 228, 158], [148, 150, 154], [90, 78, 36])
+      p.setBg(wx + 23, 34, [14, 22, 52], [44, 46, 52])
+      p.setBg(wx + 23, 35, [14, 22, 52], [44, 46, 52])
+    } else {
+      const skyGlow = 0.9 + 0.1 * Math.sin(timeSec * 0.9)
+      p.fillRectBg(
+        wx + 2,
+        14,
+        30,
+        30,
+        [112 * skyGlow, 178 * skyGlow, 224 * skyGlow],
+        [138, 140, 144],
+        [24, 48, 72],
+        [10, 10, 12]
+      )
+    }
+    // Window crossbars & curtains
+    p.fillRectBg(wx + 16, 14, 2, 30, isNight ? [28, 28, 46] : [48, 44, 68], [64, 66, 70])
+    p.fillRectBg(wx + 2, 28, 30, 2, isNight ? [28, 28, 46] : [48, 44, 68], [64, 66, 70])
+    p.fillRectBg(
+      wx + 2,
+      14,
+      5,
+      30,
+      [132 * nightDim, 92 * nightDim, 128 * (isNight ? 0.65 : 1)],
+      [94, 96, 100]
+    )
+    p.fillRectBg(
+      wx + 27,
+      14,
+      5,
+      30,
+      [132 * nightDim, 92 * nightDim, 128 * (isNight ? 0.65 : 1)],
+      [94, 96, 100]
+    )
+
+    // Pixel landscape painting in warm wooden frame (26x20 at px, y=16..35)
+    const px = offsetX + 74
+    p.fillRectBg(px, 16, 26, 20, [132 * nightDim, 90 * nightDim, 56 * nightDim], [76, 78, 82])
+    p.fillRectBg(px + 1, 17, 24, 18, [164 * nightDim, 118 * nightDim, 76 * nightDim], [92, 94, 98])
+    if (offsetX === 0) {
+      // Left painting: Sunset mountains & lake
+      for (let dy = 0; dy < 16; dy++) {
+        for (let dx = 0; dx < 22; dx++) {
+          const x = px + 2 + dx
+          const y = 18 + dy
+          let col: [number, number, number]
+          let em: [number, number, number] = [0, 0, 0]
+          if (dy < 4) {
+            col = [232, 114, 108]
+          } else if (dy < 8) {
+            col = [248, 166, 98]
+          } else if (dy < 11) {
+            col = [252, 212, 128]
+          } else {
+            col = dx >= 8 && dx <= 12 && dy % 2 === 1 ? [255, 224, 140] : [76, 124, 178]
+          }
+          const sdx = dx - 10
+          const sdy = dy - 6
+          if (sdx * sdx + sdy * sdy <= 4 && dy < 11) {
+            col = [255, 240, 168]
+            if (!isNight) em = [110, 80, 20]
+          }
+          const m1 = 11 - Math.max(0, 5 - Math.abs(dx - 5))
+          const m2 = 11 - Math.max(0, 6 - Math.abs(dx - 16))
+          if (dy >= m1 && dy < 11) {
+            col = [88, 62, 112]
+          } else if (dy >= m2 && dy < 11) {
+            col = [68, 48, 94]
+          }
+          const finalCol: [number, number, number] = [
+            col[0] * nightDim,
+            col[1] * nightDim,
+            col[2] * (isNight ? 0.65 : 1),
+          ]
+          p.setBg(x, y, finalCol, toSketchGray(...col), em)
+        }
+      }
+    } else {
+      // Right painting: Sunny green hills & clouds
+      for (let dy = 0; dy < 16; dy++) {
+        for (let dx = 0; dx < 22; dx++) {
+          const x = px + 2 + dx
+          const y = 18 + dy
+          let col: [number, number, number] = dy < 6 ? [102, 186, 242] : [136, 208, 248]
+          let em: [number, number, number] = [0, 0, 0]
+          if (
+            (dy >= 2 && dy <= 4 && dx >= 3 && dx <= 8 && !(dy === 2 && (dx === 3 || dx === 8))) ||
+            (dy >= 3 && dy <= 5 && dx >= 14 && dx <= 19 && !(dy === 3 && (dx === 14 || dx === 19)))
+          ) {
+            col = [248, 252, 255]
+            if (!isNight) em = [30, 34, 42]
+          }
+          const h1 = 11 - Math.round(Math.sin((dx / 22) * Math.PI) * 3)
+          const h2 = 13 - Math.round(Math.sin(((dx + 6) / 22) * Math.PI) * 2)
+          if (dy >= h2) {
+            col = [64, 152, 92]
+          } else if (dy >= h1) {
+            col = [94, 188, 114]
+          }
+          if ((dx === 16 && dy >= 7 && dy <= 10) || (dy === 9 && dx >= 15 && dx <= 17)) {
+            col = [42, 108, 66]
+          }
+          const finalCol: [number, number, number] = [
+            col[0] * nightDim,
+            col[1] * nightDim,
+            col[2] * (isNight ? 0.65 : 1),
+          ]
+          p.setBg(x, y, finalCol, toSketchGray(...col), em)
+        }
+      }
+    }
+
+    // Wall bookshelf with colorful game cases / books
+    const sx = offsetX + 118
+    p.fillRectBg(sx, 26, 36, 3, [126 * nightDim, 86 * nightDim, 62 * nightDim], [86, 88, 92])
+    const bookColors: Array<[number, number, number]> = [
+      [88, 196, 232],
+      [242, 122, 146],
+      [248, 202, 92],
+      [128, 218, 152],
+      [172, 136, 242],
+    ]
+    for (let b = 0; b < 5; b++) {
+      const bx = sx + 3 + b * 6
+      const bh = 8 + (b % 2) * 2
+      const col = bookColors[b]
+      p.fillRectBg(
+        bx,
+        26 - bh,
+        4,
+        bh,
+        [col[0] * nightDim, col[1] * nightDim, col[2] * (isNight ? 0.65 : 1)],
+        toSketchGray(...col)
+      )
+    }
+
+    // Cozy potted plant on the floor
+    const plx = offsetX + 144
+    p.fillRectBg(plx, 66, 10, 12, [168 * nightDim, 96 * nightDim, 72 * nightDim], [96, 98, 102])
+    p.fillRectBg(plx - 1, 65, 12, 2, [188 * nightDim, 114 * nightDim, 86 * nightDim], [108, 110, 114])
+    p.fillRectBg(plx + 1, 56, 8, 9, [76 * nightDim, 178 * nightDim, 112 * nightDim], [94, 96, 100])
+    p.fillRectBg(plx - 2, 58, 4, 5, [92 * nightDim, 198 * nightDim, 124 * nightDim], [102, 104, 108])
+    p.fillRectBg(plx + 8, 59, 4, 5, [64 * nightDim, 158 * nightDim, 98 * nightDim], [86, 88, 92])
+
+    // Floor lamp (warm glow by day, turned off by night)
+    const lx = offsetX + 62
+    p.fillRectBg(lx, 50, 2, 28, isNight ? [48, 48, 64] : [86, 82, 106], [76, 78, 82])
+    p.fillRectBg(
+      lx - 4,
+      44,
+      10,
+      6,
+      isNight ? [96, 86, 68] : [255, 214, 134],
+      [136, 138, 142],
+      isNight ? [0, 0, 0] : [110, 72, 22],
+      [12, 12, 12]
+    )
+  }
+
+  // Cozy bed on the right side of the room (x = 248..308, y = 55..77)
+  const bedX = 248
+  const bedW = 60
+  const woodFrame: [number, number, number] = isNight ? [74, 52, 46] : [138, 92, 64]
+  const woodDark: [number, number, number] = isNight ? [52, 36, 34] : [96, 62, 44]
+  // Wooden headboard (right) & footboard (left) + legs
+  p.fillRectFg(bedX + bedW - 5, 56, 5, 22, woodFrame, toSketchGray(...woodFrame))
+  p.fillRectFg(bedX, 62, 4, 16, woodFrame, toSketchGray(...woodFrame))
+  p.fillRectFg(bedX + 4, 71, bedW - 9, 4, woodDark, toSketchGray(...woodDark))
+  // White mattress base
+  p.fillRectFg(
+    bedX + 4,
+    67,
+    bedW - 9,
+    4,
+    isNight ? [128, 134, 158] : [236, 240, 248],
+    [148, 150, 154]
+  )
+  // Fluffy pillow on right near headboard
+  p.fillRectFg(
+    bedX + bedW - 18,
+    62,
+    12,
+    5,
+    isNight ? [146, 154, 182] : [248, 250, 255],
+    [164, 166, 170]
+  )
+  p.fillRectFg(
+    bedX + bedW - 17,
+    63,
+    10,
+    3,
+    isNight ? [124, 132, 162] : [224, 232, 248],
+    [150, 152, 156]
+  )
+  // Cozy sage-teal blanket / duvet with folded top edge
+  p.fillRectFg(
+    bedX + 4,
+    64,
+    bedW - 22,
+    6,
+    isNight ? [56, 102, 114] : [98, 184, 174],
+    [118, 120, 124]
+  )
+  p.fillRectFg(
+    bedX + bedW - 21,
+    64,
+    4,
+    6,
+    isNight ? [124, 132, 158] : [236, 242, 250],
+    [152, 154, 158]
+  )
+}
+
+function drawNightDeskAndBedSleeper(p: PixelWorldPainter, cx: number, baseY: number, timeSec: number) {
+  // 1. Empty gaming chair & powered-off computer desk at center (cx)
+  const deskLeft = cx + 4
+  const deskRight = cx + 24
+  const chairDark: [number, number, number] = [28, 30, 48]
+  p.fillRectFg(cx - 11, baseY - 25, 4, 18, chairDark, toSketchGray(...chairDark))
+  p.fillRectFg(cx - 10, baseY - 24, 2, 4, [38, 96, 118], [80, 82, 86])
+  p.fillRectFg(cx - 10, baseY - 8, 12, 3, chairDark, toSketchGray(...chairDark))
+  p.fillRectFg(cx - 6, baseY - 5, 2, 4, [44, 48, 66], [72, 74, 78])
+  p.fillRectFg(cx - 10, baseY - 1, 10, 2, [32, 34, 48], [56, 58, 62])
+
+  const deskWood: [number, number, number] = [78, 56, 46]
+  const deskLeg: [number, number, number] = [52, 38, 34]
+  p.fillRectFg(deskLeft, baseY - 12, deskRight - deskLeft + 1, 3, deskWood, toSketchGray(...deskWood))
+  p.fillRectFg(deskLeft + 1, baseY - 9, 2, 10, deskLeg, toSketchGray(...deskLeg))
+  p.fillRectFg(deskRight - 2, baseY - 9, 2, 10, deskLeg, toSketchGray(...deskLeg))
+
+  // Powered-off monitor with tiny standby LED
+  const mx = deskLeft + 9
+  p.fillRectFg(mx + 4, baseY - 15, 3, 3, [34, 38, 52], [62, 64, 68])
+  p.fillRectFg(mx + 2, baseY - 13, 7, 1, [42, 46, 62], [74, 76, 80])
+  p.fillRectFg(mx, baseY - 27, 11, 13, [22, 24, 38], [52, 54, 58])
+  p.fillRectFg(mx + 1, baseY - 25, 9, 10, [14, 16, 26], [34, 36, 40])
+  p.setFg(mx + 9, baseY - 15, [64, 210, 140], [110, 114, 120], [28, 120, 72])
+
+  // 2. Protagonist lying in the bed on the right (bedX = 248, bedW = 60, pillow at 290..302)
+  const breath = Math.sin(timeSec * 1.8) > 0.2 ? 1 : 0
+  const skinIn: [number, number, number] = [212, 182, 162]
+  const hairIn: [number, number, number] = [32, 32, 54]
+
+  // Sleeping head resting on pillow (facing up/left, x = 289..298, y = 57..64)
+  for (let dy = 0; dy < 7; dy++) {
+    for (let dx = 0; dx < 9; dx++) {
+      if ((dy === 0 || dy === 6) && (dx === 0 || dx === 8)) continue
+      const isHair = dx >= 5 || dy <= 1
+      const col = isHair ? hairIn : skinIn
+      p.setFg(289 + dx, 57 + dy, col, toSketchGray(...col))
+    }
+  }
+  // Closed peaceful sleeping eye
+  p.setFg(291, 61, [24, 26, 42], [44, 46, 50])
+  p.setFg(292, 61, [24, 26, 42], [44, 46, 50])
+
+  // Cozy blanket bulge rising gently with breathing over torso & legs
+  const blanketTop = 62 - breath
+  for (let y = blanketTop; y <= 69; y++) {
+    for (let x = 254; x <= 288; x++) {
+      if (y === blanketTop && (x <= 256 || x >= 286)) continue
+      const isFold = x >= 285
+      const col: [number, number, number] = isFold ? [146, 156, 186] : [68, 124, 138]
+      p.setFg(x, y, col, toSketchGray(...col))
+    }
+  }
+
+  // Floating Zzz above sleeping protagonist's head
+  drawFloatingZzz(p, 286, 45, timeSec)
+}
+
+function drawSittingGamerAndGamepad(
+  p: PixelWorldPainter,
+  cx: number,
+  baseY: number,
+  timeSec: number
+) {
+  const bob = Math.sin(timeSec * 4.2) > 0.55 ? 1 : 0
+  const deskLeft = cx + 4
+  const deskRight = cx + 24
+
+  // --- Gaming Chair (behind & supporting seated protagonist) ---
+  const chairDark: [number, number, number] = [44, 48, 72]
+  const chairAccent: [number, number, number] = [74, 206, 232]
+  // Chair backrest & headrest
+  p.fillRectFg(cx - 11, baseY - 25, 4, 18, chairDark, toSketchGray(...chairDark))
+  p.fillRectFg(cx - 10, baseY - 24, 2, 4, chairAccent, toSketchGray(...chairAccent), [18, 95, 120])
+  // Chair seat cushion
+  p.fillRectFg(cx - 10, baseY - 8, 12, 3, chairDark, toSketchGray(...chairDark))
+  // Chair stem & caster base
+  p.fillRectFg(cx - 6, baseY - 5, 2, 4, [72, 76, 98], [72, 74, 78])
+  p.fillRectFg(cx - 10, baseY - 1, 10, 2, [48, 52, 70], [56, 58, 62])
+
+  // --- Sitting Protagonist (facing right toward monitor) ---
+  const skinIn: [number, number, number] = [255, 222, 194]
+  const hairIn: [number, number, number] = [44, 42, 68]
+  const hairHighlight: [number, number, number] = [74, 72, 108]
+  const hoodieIn: [number, number, number] = [96, 194, 168]
+  const hoodieShade: [number, number, number] = [72, 156, 136]
+  const pantsIn: [number, number, number] = [46, 54, 86]
+
+  // Head (10x10 centered around cx - 3, y = baseY - 29 .. baseY - 20)
+  const hx = cx - 3
+  for (let dy = 0; dy < 10; dy++) {
+    for (let dx = -4; dx <= 5; dx++) {
+      const isCorner = (dy === 0 || dy === 9) && (dx === -4 || dx === 5)
+      if (isCorner) continue
+      const isHair = dy <= 3 || (dy === 4 && dx <= -2) || (dy === 5 && dx <= -3)
+      const col = isHair ? (dy === 1 && dx >= -2 && dx <= 2 ? hairHighlight : hairIn) : skinIn
+      p.setFg(hx + dx, baseY - 29 + dy + bob, col, toSketchGray(...col))
+    }
+  }
+  // Eyes looking right toward screen
+  p.setFg(hx + 2, baseY - 24 + bob, [30, 32, 48], [44, 46, 50])
+  p.setFg(hx + 2, baseY - 23 + bob, [30, 32, 48], [44, 46, 50])
+
+  // Seated Hoodie Torso
+  for (let dy = 0; dy < 10; dy++) {
+    for (let dx = -4; dx <= 3; dx++) {
+      const col = dx <= -3 ? hoodieShade : hoodieIn
+      p.setFg(hx + dx, baseY - 19 + dy + bob, col, toSketchGray(...col))
+    }
+  }
+
+  // Arms reaching forward to controller/desk
+  const handJitter = Math.sin(timeSec * 10) > 0.2 ? 0 : 1
+  p.fillRectFg(hx + 2, baseY - 15 + bob, 6, 3, hoodieIn, toSketchGray(...hoodieIn))
+  p.fillRectFg(hx + 7, baseY - 14 + handJitter, 3, 2, skinIn, toSketchGray(...skinIn))
+
+  // Seated Legs & Shoes
+  p.fillRectFg(hx - 2, baseY - 10, 8, 3, pantsIn, toSketchGray(...pantsIn))
+  p.fillRectFg(hx + 4, baseY - 8, 3, 7, pantsIn, toSketchGray(...pantsIn))
+  p.fillRectFg(hx + 4, baseY - 2, 4, 2, [34, 36, 52], [44, 46, 50])
+
+  // --- Computer Desk & Glowing Gaming Monitor ---
+  const deskWood: [number, number, number] = [148, 102, 72]
+  const deskLeg: [number, number, number] = [94, 64, 48]
+  // Desk top & legs
+  p.fillRectFg(deskLeft, baseY - 12, deskRight - deskLeft + 1, 3, deskWood, toSketchGray(...deskWood))
+  p.fillRectFg(deskLeft + 1, baseY - 9, 2, 10, deskLeg, toSketchGray(...deskLeg))
+  p.fillRectFg(deskRight - 2, baseY - 9, 2, 10, deskLeg, toSketchGray(...deskLeg))
+
+  // RGB Keyboard glow on desk
+  const rgbShift = Math.sin(timeSec * 3.2) * 0.5 + 0.5
+  p.setFg(
+    deskLeft + 4,
+    baseY - 13,
+    [80 + 140 * rgbShift, 220, 255 - 80 * rgbShift],
+    [130, 134, 140],
+    [35 + 70 * rgbShift, 120, 160]
+  )
+  p.setFg(
+    deskLeft + 5,
+    baseY - 13,
+    [255 - 90 * rgbShift, 120, 220],
+    [130, 134, 140],
+    [130, 45, 135]
+  )
+  p.setFg(deskLeft + 6, baseY - 13, [120, 245, 165], [130, 134, 140], [45, 140, 85])
+
+  // Monitor stand & frame
+  const mx = deskLeft + 9
+  p.fillRectFg(mx + 4, baseY - 15, 3, 3, [54, 58, 76], [62, 64, 68])
+  p.fillRectFg(mx + 2, baseY - 13, 7, 1, [68, 72, 92], [74, 76, 80])
+  p.fillRectFg(mx, baseY - 27, 11, 13, [34, 38, 56], [52, 54, 58])
+
+  // Animated colorful game screen
+  const frameTick = Math.floor(timeSec * 6) % 3
+  for (let sy = baseY - 25; sy <= baseY - 16; sy++) {
+    for (let sx = mx + 1; sx <= mx + 9; sx++) {
+      const isSprite =
+        (sy === baseY - 20 + (frameTick % 2) && sx >= mx + 3 && sx <= mx + 5) ||
+        (sy === baseY - 22 && sx === mx + 7)
+      const screenCol: [number, number, number] = isSprite
+        ? [255, 226, 98]
+        : sy < baseY - 21
+          ? [52, 164, 248]
+          : [92, 74, 198]
+      const screenEm: [number, number, number] = isSprite
+        ? [175, 135, 28]
+        : sy < baseY - 21
+          ? [24, 96, 165]
+          : [48, 34, 130]
+      p.setFg(sx, sy, screenCol, toSketchGray(...screenCol), screenEm, [10, 10, 12])
+    }
+  }
+
+  // --- Floating Gamepad Icon Above Head ---
+  const iconFloat = Math.round(Math.sin(timeSec * 2.8) * 1.4)
+  drawGamepadIcon(p, hx, baseY - 43 + iconFloat, timeSec)
+}
+
 export function renderDualWorldFrame(
   buffers: DualWorldBuffers,
   lensX: number,
@@ -1255,6 +1760,19 @@ export function renderDualWorldFrame(
 ) {
   const painter = new PixelWorldPainter(buffers)
   painter.clear()
+
+  if (actInfo.id === 'rest-gaming') {
+    const isNight = actInfo.isSleepPhase
+    drawRestDayGamingRoom(painter, timeSec, isNight)
+    drawRestDayFloor(painter, isNight)
+    if (isNight) {
+      drawNightDeskAndBedSleeper(painter, Math.round(SCENE_WIDTH / 2), 77, timeSec)
+    } else {
+      drawSittingGamerAndGamepad(painter, Math.round(SCENE_WIDTH / 2), 77, timeSec)
+    }
+    painter.applyForegroundLightingAndOutline()
+    return
+  }
 
   drawAct1MorningApartment(painter, timeSec)
   drawAct2MorningSubway(painter, timeSec)

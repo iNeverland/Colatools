@@ -2,6 +2,7 @@ mod video;
 
 use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
 use serde::{Deserialize, Serialize};
+use tauri::Manager;
 
 #[derive(Debug, Deserialize)]
 struct TinifyInputInfo {
@@ -393,16 +394,63 @@ async fn fetch_network_beijing_time() -> Result<u64, String> {
   Err("无法获取联网北京时间".to_string())
 }
 
+#[tauri::command]
+async fn fetch_china_holidays(year: u32) -> Result<String, String> {
+  if !(2000..=2100).contains(&year) {
+    return Err("年份超出有效范围".to_string());
+  }
+
+  let client = reqwest::Client::builder()
+    .timeout(std::time::Duration::from_millis(5000))
+    .build()
+    .map_err(|e| format!("初始化网络请求失败: {e}"))?;
+
+  let urls = [
+    format!("https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json"),
+    format!("https://fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/{year}.json"),
+    format!("https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/{year}.json"),
+    format!("https://timor.tech/api/holiday/year/{year}"),
+  ];
+
+  for url in urls {
+    if let Ok(resp) = client.get(&url).send().await {
+      if resp.status().is_success() {
+        if let Ok(text) = resp.text().await {
+          if let Ok(val) = serde_json::from_str::<serde_json::Value>(&text) {
+            if val.get("days").is_some() || val.get("holiday").is_some() {
+              return Ok(text);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  Err("无法获取中国法定节假日数据".to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   video::cleanup_temp_dir_on_startup();
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+
+  #[cfg(desktop)]
+  let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    if let Some(window) = app.get_webview_window("main") {
+      let _ = window.unminimize();
+      let _ = window.show();
+      let _ = window.set_focus();
+    }
+  }));
+
+  builder
     .manage(video::VideoState::default())
     .invoke_handler(tauri::generate_handler![
       tinypng_compress,
       tinypng_convert,
       tinypng_verify_key,
       fetch_network_beijing_time,
+      fetch_china_holidays,
       video::video_check_ffmpeg,
       video::video_upload_init,
       video::video_upload_chunk,

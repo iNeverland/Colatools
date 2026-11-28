@@ -130,6 +130,33 @@ export function isUsingNetworkBeijingTime(): boolean {
   return syncedBaseUtcMs !== null && (typeof navigator === 'undefined' || navigator.onLine !== false)
 }
 
+export interface BeijingDateParts {
+  year: number
+  month: number
+  day: number
+  /** 0 = Sunday, 1 = Monday, ..., 6 = Saturday */
+  weekday: number
+  /** YYYY-MM-DD */
+  dateStr: string
+}
+
+/**
+ * Returns current Beijing (UTC+8) calendar date parts.
+ */
+export function getBeijingDateParts(): BeijingDateParts {
+  const utcMs = isUsingNetworkBeijingTime()
+    ? syncedBaseUtcMs! + (performance.now() - syncedPerfMs)
+    : Date.now()
+
+  const beijingNow = new Date(utcMs + BEIJING_UTC_OFFSET_MS)
+  const year = beijingNow.getUTCFullYear()
+  const month = beijingNow.getUTCMonth() + 1
+  const day = beijingNow.getUTCDate()
+  const weekday = beijingNow.getUTCDay()
+  const dateStr = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  return { year, month, day, weekday, dateStr }
+}
+
 /**
  * Returns current Beijing (UTC+8) time in minutes from 00:00.
  * Uses synced network time advanced by monotonic performance.now() when online,

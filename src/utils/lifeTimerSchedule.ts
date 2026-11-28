@@ -4,6 +4,7 @@ export type ActId =
   | 'office'
   | 'evening-subway'
   | 'night-apartment'
+  | 'rest-gaming'
 
 export interface ScheduleConfig {
   wakeTime: string

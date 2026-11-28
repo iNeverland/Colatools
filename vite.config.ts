@@ -1345,7 +1345,46 @@ function beijingTimeDevProxy(): Plugin {
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const pathname = (req.url || '').split('?')[0]
+        const reqUrl = req.url || ''
+        const pathname = reqUrl.split('?')[0]
+        if (pathname === '/__api/calendar/cn-holidays' && req.method === 'GET') {
+          const parsed = new URL(reqUrl, 'http://localhost')
+          const yearParam = Number(parsed.searchParams.get('year') || '')
+          res.setHeader('Content-Type', 'application/json')
+          res.setHeader('Cache-Control', 'no-store')
+          if (!Number.isInteger(yearParam) || yearParam < 2000 || yearParam > 2100) {
+            res.statusCode = 400
+            res.end(JSON.stringify({ ok: false, error: 'Invalid year' }))
+            return
+          }
+
+          const urls = [
+            `https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${yearParam}.json`,
+            `https://fastly.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${yearParam}.json`,
+            `https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/${yearParam}.json`,
+            `https://timor.tech/api/holiday/year/${yearParam}`,
+          ]
+
+          for (const url of urls) {
+            try {
+              const upstream = await fetch(url, { signal: AbortSignal.timeout(5000) })
+              if (!upstream.ok) continue
+              const json = (await upstream.json()) as Record<string, unknown>
+              if ('days' in json || 'holiday' in json) {
+                res.statusCode = 200
+                res.end(JSON.stringify({ ok: true, data: json }))
+                return
+              }
+            } catch {
+              // Try next holiday source
+            }
+          }
+
+          res.statusCode = 503
+          res.end(JSON.stringify({ ok: false }))
+          return
+        }
+
         if (pathname !== '/__api/time/beijing' || req.method !== 'GET') {
           return next()
         }

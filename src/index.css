@@ -26,6 +26,16 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable='true'],
+  .select-text {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   html.dark,
@@ -34,6 +44,12 @@
     color-scheme: dark;
     background-color: #09090B;
     color: #F4F4F5;
+  }
+
+  html.capsule-mini,
+  html.capsule-mini body,
+  html.capsule-mini #root {
+    background-color: transparent !important;
   }
 
   button:not(:disabled) {

@@ -101,6 +101,7 @@ uniform float u_lensRadiusPx;   // radius in logical world pixels (21.5)
 uniform float u_scaleX;
 uniform float u_scaleY;
 uniform float u_tilt;
+uniform float u_hideLens;
 out vec4 fragColor;
 
 vec4 sampleCrispWorld(sampler2D fboTex, vec2 worldUv) {
@@ -133,6 +134,11 @@ void main() {
   float r = length(deformed) / u_lensRadiusPx;
 
   vec3 outsideColor = sampleCrispWorld(u_outsideFbo, worldUv).rgb;
+
+  if (u_hideLens > 0.5) {
+    fragColor = vec4(outsideColor, 1.0);
+    return;
+  }
 
   // Soft outer drop shadow around the glass sphere
   float shadowDist = length(
@@ -269,6 +275,8 @@ export interface LensRenderParams {
   scaleY: number
   tilt: number
   timeSec: number
+  fullColor?: boolean
+  hideLens?: boolean
 }
 
 export class LifeTimerWebGLRenderer {
@@ -306,6 +314,7 @@ export class LifeTimerWebGLRenderer {
     scaleX: WebGLUniformLocation | null
     scaleY: WebGLUniformLocation | null
     tilt: WebGLUniformLocation | null
+    hideLens: WebGLUniformLocation | null
   }
 
   constructor(canvas: HTMLCanvasElement) {
@@ -367,6 +376,7 @@ export class LifeTimerWebGLRenderer {
       scaleX: gl.getUniformLocation(this.lensProg, 'u_scaleX'),
       scaleY: gl.getUniformLocation(this.lensProg, 'u_scaleY'),
       tilt: gl.getUniformLocation(this.lensProg, 'u_tilt'),
+      hideLens: gl.getUniformLocation(this.lensProg, 'u_hideLens'),
     }
   }
 
@@ -405,15 +415,15 @@ export class LifeTimerWebGLRenderer {
     gl.viewport(0, 0, FBO_WIDTH, FBO_HEIGHT)
     gl.useProgram(this.worldProg)
     gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, this.outAlbedoTex)
+    gl.bindTexture(gl.TEXTURE_2D, params.fullColor ? this.inAlbedoTex : this.outAlbedoTex)
     gl.uniform1i(this.worldUniforms.albedo, 0)
     gl.activeTexture(gl.TEXTURE1)
-    gl.bindTexture(gl.TEXTURE_2D, this.outEmissionTex)
+    gl.bindTexture(gl.TEXTURE_2D, params.fullColor ? this.inEmissionTex : this.outEmissionTex)
     gl.uniform1i(this.worldUniforms.emission, 1)
     gl.uniform2f(this.worldUniforms.sceneSize, SCENE_WIDTH, SCENE_HEIGHT)
     gl.uniform2f(this.worldUniforms.texel, 1 / SCENE_WIDTH, 1 / SCENE_HEIGHT)
-    gl.uniform1f(this.worldUniforms.bloomStrength, 0.25)
-    gl.uniform1f(this.worldUniforms.saturation, 0.18)
+    gl.uniform1f(this.worldUniforms.bloomStrength, params.fullColor ? 0.42 : 0.25)
+    gl.uniform1f(this.worldUniforms.saturation, params.fullColor ? 1.18 : 0.18)
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
 
     // Pass 1B: Render Inside World to HD FBO_Inside
@@ -448,6 +458,7 @@ export class LifeTimerWebGLRenderer {
     gl.uniform1f(this.lensUniforms.scaleX, params.scaleX)
     gl.uniform1f(this.lensUniforms.scaleY, params.scaleY)
     gl.uniform1f(this.lensUniforms.tilt, params.tilt)
+    gl.uniform1f(this.lensUniforms.hideLens, params.hideLens ? 1.0 : 0.0)
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.bindVertexArray(null)
