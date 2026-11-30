@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { Menu, X, Square, Columns2, LayoutGrid, Maximize2, Plus } from 'lucide-react'
+import { Button, Tabs, Tooltip } from '@heroui/react'
 import { getCurrentWindow, LogicalSize } from '@tauri-apps/api/window'
 import { TOOLS, ToolId } from './types/tools'
 import { Sidebar } from './components/Sidebar'
@@ -19,12 +20,50 @@ import { ImageConvertTool } from './components/tools/ImageConvertTool'
 import { VideoCompressTool } from './components/tools/VideoCompressTool'
 import { VideoConvertTool } from './components/tools/VideoConvertTool'
 import { LifeTimerTool } from './components/tools/LifeTimerTool'
+import { SignatureGeneratorTool } from './components/tools/SignatureGeneratorTool'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
 type ThemeMode = 'dark' | 'light'
 
 const THEME_STORAGE_KEY = 'prism-tools-theme'
+const TOOL_ORDER_STORAGE_KEY = 'prism-tools-order'
+
+function readStoredToolOrder(): ToolId[] {
+  const defaultOrder = TOOLS.map((t) => t.id)
+  try {
+    const saved = localStorage.getItem(TOOL_ORDER_STORAGE_KEY)
+    if (!saved) return defaultOrder
+    const parsed = JSON.parse(saved)
+    if (Array.isArray(parsed)) {
+      const valid = parsed.filter((id): id is ToolId =>
+        TOOLS.some((t) => t.id === id)
+      )
+      const missing = defaultOrder.filter((id) => !valid.includes(id))
+      return [...valid, ...missing]
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return defaultOrder
+}
+
+function reorderIdList(
+  list: ToolId[],
+  draggedId: ToolId,
+  targetId: ToolId,
+  position: 'before' | 'after'
+): ToolId[] {
+  const withoutDragged = list.filter((id) => id !== draggedId)
+  const targetIdx = withoutDragged.indexOf(targetId)
+  if (targetIdx === -1) return list
+  const insertIdx = position === 'before' ? targetIdx : targetIdx + 1
+  return [
+    ...withoutDragged.slice(0, insertIdx),
+    draggedId,
+    ...withoutDragged.slice(insertIdx),
+  ]
+}
 
 function readStoredTheme(): ThemeMode {
   try {
@@ -74,6 +113,14 @@ export default function App() {
     }
     return []
   })
+  const [toolOrder, setToolOrder] = useState<ToolId[]>(() => readStoredToolOrder())
+  const orderedTools = React.useMemo(
+    () =>
+      toolOrder
+        .map((id) => TOOLS.find((t) => t.id === id))
+        .filter((t): t is (typeof TOOLS)[number] => Boolean(t)),
+    [toolOrder]
+  )
   const [searchQuery, setSearchQuery] = useState<string>('')
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false)
   const [sidebarWidth, setSidebarWidth] = useState<number>(() => {
@@ -101,6 +148,11 @@ export default function App() {
   } | null>(null)
   const [draggingToolId, setDraggingToolId] = useState<ToolId | null>(null)
   const [dragOverPaneIdx, setDragOverPaneIdx] = useState<number | null>(null)
+  const [sidebarDropTarget, setSidebarDropTarget] = useState<{
+    toolId: ToolId
+    group: 'pinned' | 'unpinned'
+    position: 'before' | 'after'
+  } | null>(null)
   const dragGhostRef = useRef<HTMLDivElement | null>(null)
   const dragCoordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 })
   const lastDragEndTimeRef = useRef<number>(0)
@@ -141,15 +193,66 @@ export default function App() {
     return null
   }
 
+  const resolveSidebarDropTargetAtPoint = (
+    clientX: number,
+    clientY: number,
+    draggedId: ToolId,
+    draggedGroup: 'pinned' | 'unpinned'
+  ): { toolId: ToolId; group: 'pinned' | 'unpinned'; position: 'before' | 'after' } | null => {
+    if (typeof document === 'undefined' || searchQuery.trim() !== '') return null
+    const elements = document.elementsFromPoint(clientX, clientY)
+    for (const el of elements) {
+      if (el instanceof HTMLElement && el.dataset.sidebarToolId) {
+        const targetId = el.dataset.sidebarToolId as ToolId
+        const group = el.dataset.sidebarGroup as 'pinned' | 'unpinned' | undefined
+        if (group !== draggedGroup || targetId === draggedId) return null
+        const rect = el.getBoundingClientRect()
+        const position = clientY < rect.top + rect.height / 2 ? 'before' : 'after'
+        return { toolId: targetId, group, position }
+      }
+    }
+    return null
+  }
+
+  const applySidebarReorder = (
+    draggedId: ToolId,
+    target: { toolId: ToolId; group: 'pinned' | 'unpinned'; position: 'before' | 'after' }
+  ) => {
+    if (target.group === 'pinned') {
+      setPinnedIds((prev) => {
+        const next = reorderIdList(prev, draggedId, target.toolId, target.position)
+        try {
+          localStorage.setItem('prism-tools-pinned', JSON.stringify(next))
+        } catch {
+          // Ignore storage errors
+        }
+        return next
+      })
+    } else {
+      setToolOrder((prev) => {
+        const next = reorderIdList(prev, draggedId, target.toolId, target.position)
+        try {
+          localStorage.setItem(TOOL_ORDER_STORAGE_KEY, JSON.stringify(next))
+        } catch {
+          // Ignore storage errors
+        }
+        return next
+      })
+    }
+  }
+
   const handleToolPointerDown = (
     toolId: ToolId,
     e: React.PointerEvent<HTMLButtonElement>
   ) => {
-    if (viewMode === 'single' || e.button !== 0) return
+    if (e.button !== 0) return
 
     cleanupDragRef.current?.()
     const startX = e.clientX
     const startY = e.clientY
+    const draggedGroup: 'pinned' | 'unpinned' = pinnedIds.includes(toolId)
+      ? 'pinned'
+      : 'unpinned'
     let hasMoved = false
 
     const cleanup = () => {
@@ -166,6 +269,7 @@ export default function App() {
     const resetDragState = () => {
       setDraggingToolId(null)
       setDragOverPaneIdx(null)
+      setSidebarDropTarget(null)
     }
 
     const onPointerMove = (moveEvent: PointerEvent) => {
@@ -181,8 +285,29 @@ export default function App() {
         updateGhostPosition(moveEvent.clientX, moveEvent.clientY)
       }
 
-      const nextPaneIdx = resolvePaneIdxAtPoint(moveEvent.clientX, moveEvent.clientY)
-      setDragOverPaneIdx((prev) => (prev === nextPaneIdx ? prev : nextPaneIdx))
+      const nextSidebarTarget = resolveSidebarDropTargetAtPoint(
+        moveEvent.clientX,
+        moveEvent.clientY,
+        toolId,
+        draggedGroup
+      )
+      if (nextSidebarTarget) {
+        setSidebarDropTarget((prev) =>
+          prev?.toolId === nextSidebarTarget.toolId &&
+          prev?.group === nextSidebarTarget.group &&
+          prev?.position === nextSidebarTarget.position
+            ? prev
+            : nextSidebarTarget
+        )
+        setDragOverPaneIdx(null)
+        return
+      }
+
+      setSidebarDropTarget(null)
+      if (viewMode !== 'single') {
+        const nextPaneIdx = resolvePaneIdxAtPoint(moveEvent.clientX, moveEvent.clientY)
+        setDragOverPaneIdx((prev) => (prev === nextPaneIdx ? prev : nextPaneIdx))
+      }
     }
 
     const onPointerUp = (upEvent: PointerEvent) => {
@@ -190,11 +315,24 @@ export default function App() {
       if (!hasMoved) return
 
       lastDragEndTimeRef.current = performance.now()
-      const dropIdx = resolvePaneIdxAtPoint(upEvent.clientX, upEvent.clientY)
+      const dropSidebarTarget = resolveSidebarDropTargetAtPoint(
+        upEvent.clientX,
+        upEvent.clientY,
+        toolId,
+        draggedGroup
+      )
+      const dropPaneIdx =
+        !dropSidebarTarget && viewMode !== 'single'
+          ? resolvePaneIdxAtPoint(upEvent.clientX, upEvent.clientY)
+          : null
+
       resetDragState()
-      if (dropIdx !== null) {
-        setActivePaneIdx(dropIdx)
-        updatePaneTool(dropIdx, toolId)
+
+      if (dropSidebarTarget) {
+        applySidebarReorder(toolId, dropSidebarTarget)
+      } else if (dropPaneIdx !== null) {
+        setActivePaneIdx(dropPaneIdx)
+        updatePaneTool(dropPaneIdx, toolId)
       }
     }
 
@@ -321,21 +459,6 @@ export default function App() {
     setViewMode('single')
   }
 
-  // Global Cmd/Ctrl + 1..2 tool navigation shortcuts
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey) {
-        const num = parseInt(e.key, 10)
-        if (num >= 1 && num <= TOOLS.length) {
-          e.preventDefault()
-          updatePaneTool(safeActiveIdx, TOOLS[num - 1].id)
-        }
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [safeActiveIdx])
-
   const enterFloatingCapsule = async () => {
     document.documentElement.classList.add('capsule-mini')
     setIsCapsuleFloating(true)
@@ -443,7 +566,7 @@ export default function App() {
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
-          tools={TOOLS}
+          tools={orderedTools}
           activeToolId={activeToolId}
           onSelectTool={handleSelectTool}
           pinnedIds={pinnedIds}
@@ -456,6 +579,7 @@ export default function App() {
           onResizeWidth={handleResizeSidebarWidth}
           isMultiView={viewMode !== 'single'}
           draggingToolId={draggingToolId}
+          sidebarDropTarget={sidebarDropTarget}
           onToolPointerDown={handleToolPointerDown}
           theme={theme}
           onToggleTheme={handleToggleTheme}
@@ -471,7 +595,7 @@ export default function App() {
           />
           <div className="relative z-10 h-full flex">
             <Sidebar
-              tools={TOOLS}
+              tools={orderedTools}
               activeToolId={activeToolId}
               onSelectTool={handleSelectTool}
               pinnedIds={pinnedIds}
@@ -480,18 +604,21 @@ export default function App() {
               onSearchChange={setSearchQuery}
               isMultiView={viewMode !== 'single'}
               draggingToolId={draggingToolId}
+              sidebarDropTarget={sidebarDropTarget}
               onToolPointerDown={handleToolPointerDown}
               theme={theme}
               onToggleTheme={handleToggleTheme}
             />
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(false)}
+            <Button
+              isIconOnly
+              size="sm"
+              variant="secondary"
+              onPress={() => setMobileMenuOpen(false)}
               aria-label="关闭侧边栏"
-              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:text-neutral-950 dark:bg-[#121216] dark:border-white/[0.10] dark:text-neutral-200 dark:hover:text-white flex items-center justify-center shadow"
+              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:text-neutral-950 dark:bg-[#121216] dark:border-white/[0.10] dark:text-neutral-200 dark:hover:text-white shadow"
             >
               <X className="w-4 h-4" />
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -506,14 +633,16 @@ export default function App() {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <MacTrafficLights className="md:hidden mr-1" />
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={() => setMobileMenuOpen(true)}
               aria-label="打开侧边栏"
-              className="md:hidden p-1.5 -ml-1.5 rounded-lg text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-white/[0.07]"
+              className="md:hidden w-8 h-8 -ml-1.5 rounded-lg text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-white/[0.07]"
             >
               <Menu className="w-4 h-4" />
-            </button>
+            </Button>
 
             <span
               className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
@@ -532,33 +661,33 @@ export default function App() {
           </div>
 
           {/* Top-Right Layout Switcher + Custom Window Controls */}
-          <div className="flex items-center gap-1 shrink-0">
-            <div
-              role="group"
-              aria-label="布局"
-              className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] shrink-0"
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Tabs.Root
+              selectedKey={viewMode}
+              onSelectionChange={(key) => handleChangeViewMode(key as ViewMode)}
+              className="shrink-0"
             >
-              {VIEW_OPTIONS.map((option) => {
-                const OptionIcon = option.icon
-                const isSelected = viewMode === option.id
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => handleChangeViewMode(option.id)}
-                    title={option.label}
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[12px] font-medium transition-all ${
-                      isSelected
-                        ? 'bg-white text-neutral-950 shadow-2xs dark:bg-white/[0.12] dark:text-white'
-                        : 'text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100'
-                    }`}
-                  >
-                    <OptionIcon className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">{option.label}</span>
-                  </button>
-                )
-              })}
-            </div>
+              <Tabs.List
+                aria-label="布局"
+                className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] gap-0.5"
+              >
+                {VIEW_OPTIONS.map((option) => {
+                  const OptionIcon = option.icon
+                  return (
+                    <Tabs.Tab
+                      key={option.id}
+                      id={option.id}
+                      aria-label={option.label}
+                      className="relative z-10 inline-flex items-center gap-1.5 w-auto whitespace-nowrap shrink-0 h-6 px-2.5 rounded-md text-[12px] font-medium text-neutral-600 hover:text-neutral-950 data-[selected=true]:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100 dark:data-[selected=true]:text-white transition-colors"
+                    >
+                      <OptionIcon className="w-3.5 h-3.5 relative z-10" />
+                      <span className="hidden sm:inline relative z-10">{option.label}</span>
+                      <Tabs.Indicator className="rounded-md bg-white shadow-2xs dark:bg-white/[0.12]" />
+                    </Tabs.Tab>
+                  )
+                })}
+              </Tabs.List>
+            </Tabs.Root>
             <WindowControls />
           </div>
         </header>
@@ -644,29 +773,39 @@ export default function App() {
                       </div>
 
                       <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleExpandPaneToSingle(idx)
-                          }}
-                          title="展开"
-                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
-                        >
-                          <Maximize2 className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            setActivePaneIdx(idx)
-                            updatePaneTool(idx, null)
-                          }}
-                          title="关闭"
-                          className="p-1 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
+                        <Tooltip.Root delay={300}>
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => handleExpandPaneToSingle(idx)}
+                            aria-label="展开"
+                            className="w-6 h-6 min-w-6 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+                          >
+                            <Maximize2 className="w-3 h-3" />
+                          </Button>
+                          <Tooltip.Content placement="bottom" offset={6}>
+                            展开
+                          </Tooltip.Content>
+                        </Tooltip.Root>
+                        <Tooltip.Root delay={300}>
+                          <Button
+                            isIconOnly
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => {
+                              setActivePaneIdx(idx)
+                              updatePaneTool(idx, null)
+                            }}
+                            aria-label="关闭"
+                            className="w-6 h-6 min-w-6 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                          <Tooltip.Content placement="bottom" offset={6}>
+                            关闭
+                          </Tooltip.Content>
+                        </Tooltip.Root>
                       </div>
                     </div>
                   )}
@@ -750,6 +889,11 @@ export default function App() {
                         compact={isCompact}
                         embedded={isMulti}
                         onEnterFloatingCapsule={() => void enterFloatingCapsule()}
+                      />
+                    ) : toolId === 'signature-generator' ? (
+                      <SignatureGeneratorTool
+                        compact={isCompact}
+                        embedded={isMulti}
                       />
                     ) : (
                       <FramesToMsTool

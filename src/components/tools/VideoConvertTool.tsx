@@ -22,6 +22,7 @@ import {
   Terminal,
   Zap,
 } from 'lucide-react'
+import { Alert, Button, Card, ProgressBar, Spinner, Tabs } from '@heroui/react'
 import { formatBytes, formatSizeDeltaPercent } from '../../utils/tinypng'
 import {
   VIDEO_CONVERT_FILE_ACCEPT,
@@ -330,10 +331,10 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div
-        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
+      <Card.Root
+        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
-            ? 'bg-transparent'
+            ? 'bg-transparent border-0 shadow-none rounded-none'
             : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
@@ -359,98 +360,98 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
           }`}
         >
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors shrink-0 ${
-                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-              }`}
+            <Button
+              size="sm"
+              variant="primary"
+              onPress={() => fileInputRef.current?.click()}
+              className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>添加</span>
-            </button>
+            </Button>
 
             {/* Target Format Switcher */}
-            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.08]">
-              {VIDEO_CONVERT_OPTIONS.map((opt) => {
-                const isSelected = targetFormat === opt.id
-                return (
-                  <button
+            <Tabs.Root
+              selectedKey={targetFormat}
+              onSelectionChange={(key) => {
+                if (key) handleTargetFormatChange(key as VideoConvertFormat)
+              }}
+            >
+              <Tabs.List
+                aria-label="目标格式"
+                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.08]"
+              >
+                {VIDEO_CONVERT_OPTIONS.map((opt) => (
+                  <Tabs.Tab
                     key={opt.id}
-                    type="button"
-                    onClick={() => handleTargetFormatChange(opt.id)}
-                    title={opt.hint}
-                    className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-medium transition-colors ${
-                      isSelected
-                        ? 'bg-[#0891B2] text-white dark:bg-[#22D3EE] dark:text-neutral-950'
-                        : 'text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
-                    }`}
+                    id={opt.id}
+                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-6 px-2 rounded-md text-[11px] font-mono font-medium text-neutral-500 hover:text-neutral-950 data-[selected=true]:text-white dark:text-neutral-400 dark:hover:text-white dark:data-[selected=true]:text-neutral-950 transition-colors"
                   >
-                    {opt.label}
-                  </button>
-                )
-              })}
-            </div>
+                    <span className="relative z-10">{opt.label}</span>
+                    <Tabs.Indicator className="rounded-md bg-[#0891B2] dark:bg-[#22D3EE]" />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.Root>
 
             {currentOpt.supportsRemux && (
-              <button
-                type="button"
-                onClick={handleToggleFastRemux}
-                title="兼容编码直接无损换壳，不兼容时自动重编码"
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors ${
-                  fastRemux
-                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                    : 'bg-white hover:bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:border-white/[0.08]'
-                }`}
+              <Button
+                size="sm"
+                variant={fastRemux ? 'primary' : 'outline'}
+                onPress={handleToggleFastRemux}
+                className="h-7 px-2.5 rounded-lg text-[11.5px] font-medium"
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>{fastRemux ? '秒转' : '重编码'}</span>
-              </button>
+              </Button>
             )}
 
             {stats.pendingOrErrorCount > 0 && (
-              <button
-                type="button"
-                onClick={handleStartPending}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-                }`}
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={handleStartPending}
+                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>转换 ({stats.pendingOrErrorCount})</span>
-              </button>
+              </Button>
             )}
 
             {stats.hasDifferentDoneTarget && stats.activeCount === 0 && (
-              <button
-                type="button"
-                onClick={handleReconvertAll}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] dark:text-neutral-200 dark:border-white/[0.08] transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-                }`}
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={handleReconvertAll}
+                className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>重转为 {currentOpt.label}</span>
-              </button>
+              </Button>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowFfmpegPanel((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors ${
+            <Button
+              size="sm"
+              variant={
                 isCheckingFfmpeg
-                  ? 'bg-white border-neutral-200 text-neutral-500 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-400'
+                  ? 'outline'
                   : ffmpegStatus?.available
                     ? showFfmpegPanel
-                      ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                      : 'bg-white hover:bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:border-white/[0.08]'
-                    : 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                      ? 'primary'
+                      : 'outline'
+                    : 'secondary'
+              }
+              onPress={() => setShowFfmpegPanel((v) => !v)}
+              className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
+                !isCheckingFfmpeg && !ffmpegStatus?.available
+                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                  : ''
               }`}
             >
               {isCheckingFfmpeg ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Spinner size="sm" color="current" />
               ) : (
                 <Terminal className="w-3.5 h-3.5" />
               )}
@@ -461,18 +462,19 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                     ? 'FFmpeg 就绪'
                     : '未配置 FFmpeg'}
               </span>
-            </button>
+            </Button>
 
             {items.length > 0 && (
-              <button
-                type="button"
-                onClick={() => videoConvertTaskStore.clearAll()}
-                title="清空"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => videoConvertTaskStore.clearAll()}
                 aria-label="清空"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+                className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -491,19 +493,23 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
 
         {/* Notice Banner */}
         {noticeMsg && (
-          <div className="shrink-0 px-3.5 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-2 text-[12px] text-amber-800 dark:text-amber-300">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{noticeMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => videoConvertTaskStore.setNoticeMsg(null)}
-              className="text-[11.5px] font-medium hover:underline shrink-0"
-            >
-              关闭
-            </button>
-          </div>
+          <Alert.Root
+            status="warning"
+            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-amber-500/20 px-3.5 py-2"
+          >
+            <Alert.Indicator />
+            <Alert.Content className="flex-row items-center justify-between gap-2 min-w-0">
+              <Alert.Description className="truncate text-[12px]">{noticeMsg}</Alert.Description>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => videoConvertTaskStore.setNoticeMsg(null)}
+                className="h-6 px-2 text-[11.5px] font-medium shrink-0"
+              >
+                关闭
+              </Button>
+            </Alert.Content>
+          </Alert.Root>
         )}
 
         {/* Summary Bar */}
@@ -734,12 +740,16 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                     </div>
 
                     {isActive && (
-                      <div className="h-1 w-full rounded-full bg-neutral-200 dark:bg-white/[0.08] overflow-hidden">
-                        <div
-                          style={{ width: `${Math.max(4, Math.min(100, item.progress))}%` }}
-                          className="h-full rounded-full bg-[#0891B2] dark:bg-[#22D3EE] transition-all duration-200"
-                        />
-                      </div>
+                      <ProgressBar.Root
+                        value={Math.max(4, Math.min(100, item.progress))}
+                        color="accent"
+                        size="sm"
+                        aria-label={`处理进度 ${item.name}`}
+                      >
+                        <ProgressBar.Track className="h-1">
+                          <ProgressBar.Fill />
+                        </ProgressBar.Track>
+                      </ProgressBar.Root>
                     )}
                   </div>
                 )
@@ -757,7 +767,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </Card.Root>
 
       {/* Output Preview Modal */}
       {previewState && (

@@ -17,10 +17,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Trash2,
-  AlertCircle,
-  Loader2,
   ArrowRightLeft,
 } from 'lucide-react'
+import { Alert, Button, Card, Chip, Input, ListBox, Select, Separator, Spinner } from '@heroui/react'
+import { formatBytes } from '../../utils/tinypng'
 import dotlottieWasmUrl from '@/assets/dotlottie-player.wasm?url'
 
 setWasmUrl(dotlottieWasmUrl)
@@ -39,6 +39,7 @@ type AnimationSource =
       data: string | ArrayBuffer
       name: string
       format: 'Lottie JSON' | 'dotLottie'
+      fileSizeBytes?: number
     }
   | {
       key: number
@@ -46,6 +47,7 @@ type AnimationSource =
       src: string
       name: string
       format: 'Lottie JSON' | 'dotLottie'
+      fileSizeBytes?: number
     }
 
 interface AnimationMeta {
@@ -230,6 +232,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             data: buffer,
             name: file.name,
             format: 'dotLottie',
+            fileSizeBytes: file.size,
           })
         } else {
           const text = await file.text()
@@ -246,6 +249,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             data: text,
             name: file.name,
             format: 'Lottie JSON',
+            fileSizeBytes: file.size,
           })
         }
       } catch (err) {
@@ -446,10 +450,10 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div
-        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
+      <Card.Root
+        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
-            ? 'bg-transparent'
+            ? 'bg-transparent border-0 shadow-none rounded-none'
             : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
@@ -468,69 +472,73 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors shrink-0 ${
-              compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-            }`}
+          <Button
+            size="sm"
+            variant="primary"
+            onPress={() => fileInputRef.current?.click()}
+            className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>打开</span>
-          </button>
+          </Button>
 
           <form onSubmit={handleLoadUrl} className="flex-1 min-w-[160px] flex items-center gap-1.5">
             <div className="relative flex-1 min-w-0 flex items-center">
-              <Link2 className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-2.5 pointer-events-none" />
-              <input
+              <Link2 className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-2.5 z-10 pointer-events-none" />
+              <Input
                 type="url"
+                fullWidth
+                variant="secondary"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="输入 .json / .lottie 链接…"
                 aria-label="动画 URL"
-                className={`w-full pl-8 pr-2.5 rounded-lg bg-white border border-neutral-200 text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:border-[#0891B2] focus:ring-1 focus:ring-[#0891B2]/25 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-[#22D3EE]/60 dark:focus:ring-[#22D3EE]/20 transition-all ${
-                  compact ? 'py-1 text-[12px]' : 'py-1.5 text-[12px]'
-                }`}
+                className="h-8 pl-8 pr-2.5 rounded-lg bg-white border border-neutral-200 text-[12px] text-neutral-900 placeholder:text-neutral-400 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-100 dark:placeholder:text-neutral-500"
               />
             </div>
-            <button
+            <Button
               type="submit"
-              className={`rounded-lg font-medium bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] dark:text-neutral-200 dark:border-white/[0.08] transition-colors shrink-0 ${
-                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-              }`}
+              size="sm"
+              variant="secondary"
+              className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
             >
               加载
-            </button>
+            </Button>
           </form>
 
           {source && (
-            <button
-              type="button"
-              onClick={handleClearSource}
-              title="清空"
+            <Button
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={handleClearSource}
               aria-label="清空"
-              className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors shrink-0"
+              className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Error Banner */}
         {errorMsg && (
-          <div className="shrink-0 px-3.5 py-2 bg-[#F43F5E]/10 border-b border-[#F43F5E]/20 flex items-center justify-between gap-2 text-[12px] text-[#BE123C] dark:text-[#FDA4AF]">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{errorMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setErrorMsg(null)}
-              className="text-[11.5px] font-medium hover:underline shrink-0"
-            >
-              关闭
-            </button>
-          </div>
+          <Alert.Root
+            status="danger"
+            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-[#F43F5E]/20 px-3.5 py-2"
+          >
+            <Alert.Indicator />
+            <Alert.Content className="flex-row items-center justify-between gap-2 min-w-0">
+              <Alert.Description className="truncate text-[12px]">{errorMsg}</Alert.Description>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setErrorMsg(null)}
+                className="h-6 px-2 text-[11.5px] font-medium shrink-0"
+              >
+                关闭
+              </Button>
+            </Alert.Content>
+          </Alert.Root>
         )}
 
         {/* Main Animation Stage */}
@@ -561,7 +569,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               {isLoading && (
                 <div className="absolute inset-0 bg-black/20 dark:bg-black/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
                   <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-[#16161B]/95 border border-neutral-200 dark:border-white/[0.10] shadow-md text-[12px] font-medium text-neutral-800 dark:text-neutral-100">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#0891B2] dark:text-[#22D3EE]" />
+                    <Spinner size="sm" color="accent" />
                     <span>加载中…</span>
                   </div>
                 </div>
@@ -570,13 +578,32 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               {/* Floating Metadata Badge */}
               {meta && (
                 <div className="absolute top-2.5 left-2.5 max-w-[calc(100%-1.25rem)] pointer-events-none flex flex-wrap items-center gap-1.5">
-                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-200 text-[11px] font-medium text-neutral-800 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-200 truncate max-w-[200px]">
-                    {source.name}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300">
-                    {meta.width}×{meta.height}
-                    {meta.fps ? ` · ${meta.fps}fps` : ''}
-                  </span>
+                  <Chip
+                    size="sm"
+                    variant="secondary"
+                    className="bg-white/90 border border-neutral-200 text-[11px] font-medium text-neutral-800 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-200 max-w-[200px]"
+                  >
+                    <Chip.Label className="truncate">{source.name}</Chip.Label>
+                  </Chip>
+                  <Chip
+                    size="sm"
+                    variant="secondary"
+                    className="bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300"
+                  >
+                    <Chip.Label>
+                      {meta.width}×{meta.height}
+                      {meta.fps ? ` · ${meta.fps}fps` : ''}
+                    </Chip.Label>
+                  </Chip>
+                  {typeof source.fileSizeBytes === 'number' && (
+                    <Chip
+                      size="sm"
+                      variant="secondary"
+                      className="bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300 tabular-nums"
+                    >
+                      <Chip.Label>{formatBytes(source.fileSizeBytes)}</Chip.Label>
+                    </Chip>
+                  )}
                 </div>
               )}
             </>
@@ -644,94 +671,115 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Left Transport Controls */}
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                disabled={!isLoaded}
-                title={isPlaying ? '暂停' : '播放'}
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={handleTogglePlay}
+                isDisabled={!isLoaded}
                 aria-label={isPlaying ? '暂停' : '播放'}
-                className="w-8 h-8 rounded-lg flex items-center justify-center bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors"
+                className="w-7 h-7 min-w-7 p-0 rounded-lg text-neutral-800 dark:text-neutral-200"
               >
-                {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 ml-0.5" />}
-              </button>
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 text-[#0891B2] dark:text-[#22D3EE]" />
+                ) : (
+                  <Play className="w-4 h-4" />
+                )}
+              </Button>
 
-              <button
-                type="button"
-                onClick={handleStop}
-                disabled={!isLoaded}
-                title="停止并回到首帧"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={handleStop}
+                isDisabled={!isLoaded}
                 aria-label="停止并回到首帧"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-700 hover:bg-neutral-200/80 disabled:opacity-40 disabled:cursor-not-allowed dark:text-neutral-300 dark:hover:bg-white/[0.08] transition-colors"
+                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
               >
                 <Square className="w-3.5 h-3.5" />
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => handleStepFrame(-1)}
-                disabled={!isLoaded || totalFrames <= 1}
-                title="上一帧"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => handleStepFrame(-1)}
+                isDisabled={!isLoaded || totalFrames <= 1}
                 aria-label="上一帧"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-700 hover:bg-neutral-200/80 disabled:opacity-40 disabled:cursor-not-allowed dark:text-neutral-300 dark:hover:bg-white/[0.08] transition-colors"
+                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
               >
                 <ChevronLeft className="w-4 h-4" />
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={() => handleStepFrame(1)}
-                disabled={!isLoaded || totalFrames <= 1}
-                title="下一帧"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => handleStepFrame(1)}
+                isDisabled={!isLoaded || totalFrames <= 1}
                 aria-label="下一帧"
-                className="w-7 h-7 rounded-lg flex items-center justify-center text-neutral-700 hover:bg-neutral-200/80 disabled:opacity-40 disabled:cursor-not-allowed dark:text-neutral-300 dark:hover:bg-white/[0.08] transition-colors"
+                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
               >
                 <ChevronRight className="w-4 h-4" />
-              </button>
+              </Button>
 
-              <div className="w-px h-4 bg-neutral-300 dark:bg-white/[0.10] mx-1" />
+              <Separator orientation="vertical" isDecorative className="self-center h-4 mx-1 bg-neutral-300 dark:bg-white/[0.10]" />
 
-              <button
-                type="button"
-                onClick={() => setLoop((v) => !v)}
-                title={loop ? '循环播放：已开启' : '循环播放：已关闭'}
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => setLoop((v) => !v)}
                 aria-pressed={loop}
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium transition-colors ${
+                className={`h-7 px-2 gap-1 rounded-lg text-[11.5px] font-medium ${
                   loop
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:bg-white/[0.06]'
+                    ? 'text-neutral-900 dark:text-white'
+                    : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
-                <Repeat className={`w-3.5 h-3.5 ${loop ? 'text-[#22D3EE] dark:text-[#0E7490]' : ''}`} />
+                <Repeat
+                  className={`w-3.5 h-3.5 transition-colors ${
+                    loop ? 'text-[#0891B2] dark:text-[#22D3EE]' : ''
+                  }`}
+                />
                 {!compact && <span>循环</span>}
-              </button>
+              </Button>
 
-              <button
-                type="button"
-                onClick={handleCycleMode}
-                title={`播放方向：${currentModeLabel}`}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-medium text-neutral-700 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-white/[0.06] transition-colors"
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={handleCycleMode}
+                className="h-7 px-2 gap-1 rounded-lg text-[11.5px] font-medium text-neutral-700 dark:text-neutral-300"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>{currentModeLabel}</span>
-              </button>
+              </Button>
             </div>
 
             {/* Right Speed, Multi-Animation/Markers & Background Controls */}
             <div className="flex flex-wrap items-center gap-1.5">
               {/* Speed Selector */}
-              <select
-                value={speed}
-                onChange={(e) => setSpeed(Number(e.target.value))}
+              <Select.Root
                 aria-label="播放倍速"
-                title="播放倍速"
-                className="px-2 py-1 rounded-lg text-[11.5px] font-mono bg-white border border-neutral-300 text-neutral-800 dark:bg-[#16161A] dark:border-white/[0.12] dark:text-neutral-200"
+                selectedKey={String(speed)}
+                onSelectionChange={(key) => {
+                  if (key) setSpeed(Number(key))
+                }}
+                className="w-[72px]"
               >
-                {SPEED_OPTIONS.map((s) => (
-                  <option key={s} value={s}>
-                    {s}×
-                  </option>
-                ))}
-              </select>
+                <Select.Trigger className="min-h-7 h-7 py-0 pl-2 pr-6 items-center leading-none rounded-lg text-[11px] font-mono bg-white border border-neutral-300 text-neutral-800 dark:bg-[#16161A] dark:border-white/[0.12] dark:text-neutral-200">
+                  <Select.Value className="text-[11px] leading-none" />
+                  <Select.Indicator className="w-3 h-3" />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox.Root>
+                    {SPEED_OPTIONS.map((s) => (
+                      <ListBox.Item key={String(s)} id={String(s)} textValue={`${s}×`}>
+                        {s}×
+                      </ListBox.Item>
+                    ))}
+                  </ListBox.Root>
+                </Select.Popover>
+              </Select.Root>
 
               {/* Multi-animation switcher for .lottie packages */}
               {meta && meta.animations.length > 1 && (
@@ -772,7 +820,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               <div
                 role="group"
                 aria-label="画布背景"
-                className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-white border border-neutral-300 dark:bg-[#16161A] dark:border-white/[0.12]"
+                className="inline-flex items-center gap-1 h-7 px-1 rounded-lg bg-white border border-neutral-300 dark:bg-[#16161A] dark:border-white/[0.12]"
               >
                 <button
                   type="button"
@@ -837,7 +885,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             </div>
           </div>
         </div>
-      </div>
+      </Card.Root>
     </div>
   )
 }

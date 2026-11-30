@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { Delete, Copy, Check, Trash2, History } from 'lucide-react'
+import { Button, Card, Chip, Tabs } from '@heroui/react'
 import { create, all, type BigNumber } from 'mathjs'
 import { usePersistedHistory } from '../../utils/storage'
 
@@ -400,69 +401,64 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           } shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between`}
         >
           <div className="flex items-center gap-1.5">
-            <div className="inline-flex rounded-lg p-0.5 bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.07]">
-              {(
-                [
-                  { id: 'DEG', label: 'DEG' },
-                  { id: 'RAD', label: 'RAD' },
-                ] as { id: AngleMode; label: string }[]
-              ).map((mode) => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => setAngleMode(mode.id)}
-                  className={`px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md transition-all ${
-                    angleMode === mode.id
-                      ? 'bg-white text-neutral-950 shadow-2xs dark:bg-white/[0.12] dark:text-white'
-                      : 'text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white'
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              ))}
-            </div>
+            <Tabs.Root
+              selectedKey={angleMode}
+              onSelectionChange={(key) => {
+                if (key) setAngleMode(key as AngleMode)
+              }}
+            >
+              <Tabs.List
+                aria-label="角度单位"
+                className="inline-flex rounded-lg p-0.5 bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.07] gap-0.5"
+              >
+                {(['DEG', 'RAD'] as AngleMode[]).map((mode) => (
+                  <Tabs.Tab
+                    key={mode}
+                    id={mode}
+                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-5 px-2 text-[11px] font-mono font-semibold rounded-md text-neutral-500 hover:text-neutral-950 data-[selected=true]:text-neutral-950 dark:text-neutral-400 dark:hover:text-white dark:data-[selected=true]:text-white transition-colors"
+                  >
+                    <span className="relative z-10">{mode}</span>
+                    <Tabs.Indicator className="rounded-md bg-white shadow-2xs dark:bg-white/[0.12]" />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.Root>
 
-            <button
-              type="button"
-              onClick={() => setScientificOpen((v) => !v)}
-              className={`px-2 py-0.5 text-[11px] font-medium rounded-lg border transition-colors ${
-                scientificOpen
-                  ? 'bg-neutral-900 border-neutral-900 text-white dark:bg-white dark:border-white dark:text-neutral-950'
-                  : 'bg-white border-neutral-200 text-neutral-600 hover:text-neutral-950 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-300 dark:hover:text-white'
-              }`}
+            <Button
+              size="sm"
+              variant={scientificOpen ? 'primary' : 'outline'}
+              onPress={() => setScientificOpen((v) => !v)}
+              className="h-6 px-2 text-[11px] font-medium rounded-lg"
             >
               科学
-            </button>
+            </Button>
 
             {!memory.isZero() && (
-              <span className="px-2 py-0.5 rounded-md bg-[#0891B2]/[0.08] text-[#0891B2] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:text-[#22D3EE] dark:ring-[#22D3EE]/20 text-[11px] font-mono font-medium">
-                M {formatResult(memory)}
-              </span>
+              <Chip size="sm" variant="soft" color="accent" className="text-[11px] font-mono font-medium">
+                <Chip.Label>M {formatResult(memory)}</Chip.Label>
+              </Chip>
             )}
           </div>
 
           <div className="flex items-center gap-1">
             {embedded && (
-              <button
-                type="button"
-                onClick={() => setShowTapeOverlay((v) => !v)}
-                title="历史"
-                className={`inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium transition-colors ${
-                  showTapeOverlay
-                    ? 'bg-neutral-900 text-white dark:bg-white dark:text-neutral-950'
-                    : 'text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06]'
-                }`}
+              <Button
+                size="sm"
+                variant={showTapeOverlay ? 'primary' : 'ghost'}
+                onPress={() => setShowTapeOverlay((v) => !v)}
+                aria-label="历史"
+                className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium"
               >
                 <History className="w-3.5 h-3.5" />
                 {tape.length > 0 && <span className="font-mono">{tape.length}</span>}
-              </button>
+              </Button>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopyResult}
-              title="复制"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => void handleCopyResult()}
+              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
             >
               {copiedResult ? (
                 <>
@@ -474,7 +470,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                   <Copy className="w-3.5 h-3.5" /> 复制
                 </>
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -802,21 +798,21 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
 
       {/* Right Calculation Tape Panel (Standalone Single View) */}
       {!embedded && (
-        <div className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none overflow-hidden">
+        <Card.Root className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full p-0 rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none overflow-hidden">
           <div className="h-10 px-3.5 shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between">
             <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
               历史
             </span>
-            <button
-              type="button"
-              onClick={clearTape}
-              disabled={tape.length === 0}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11.5px] font-medium text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] disabled:opacity-35 disabled:pointer-events-none transition-colors"
-              title="清空"
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={clearTape}
+              isDisabled={tape.length === 0}
+              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
             >
               <Trash2 className="w-3 h-3" />
               <span>清空</span>
-            </button>
+            </Button>
           </div>
 
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
@@ -847,7 +843,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               ))
             )}
           </div>
-        </div>
+        </Card.Root>
       )}
       </div>
     </div>

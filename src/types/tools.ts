@@ -9,6 +9,7 @@ import {
   FileVideo,
   Repeat,
   Hourglass,
+  PenTool,
 } from 'lucide-react'
 
 export type ToolId =
@@ -21,6 +22,7 @@ export type ToolId =
   | 'video-compress'
   | 'video-convert'
   | 'life-timer'
+  | 'signature-generator'
 
 export interface ToolTheme {
   paneFocused: string
@@ -36,7 +38,6 @@ export interface ToolDefinition {
   accentClass: string
   theme: ToolTheme
   keywords: string[]
-  shortcutHint: string
 }
 
 const MONOCHROME_ACCENT_CLASS =
@@ -61,7 +62,6 @@ export const TOOLS: ToolDefinition[] = [
     accentClass: MONOCHROME_ACCENT_CLASS,
     theme: MONOCHROME_THEME,
     keywords: ['翻译', '语言', '词典', '中英', '日语', '英语', 'fanyi', 'translator', 'translate'],
-    shortcutHint: '⌘1',
   },
   {
     id: 'calculator',
@@ -70,7 +70,6 @@ export const TOOLS: ToolDefinition[] = [
     accentClass: MONOCHROME_ACCENT_CLASS,
     theme: MONOCHROME_THEME,
     keywords: ['计算器', '计算', '数学', '科学', '算式', 'jisuanqi', 'calculator', 'calc', 'math'],
-    shortcutHint: '⌘2',
   },
   {
     id: 'frames-to-ms',
@@ -92,7 +91,6 @@ export const TOOLS: ToolDefinition[] = [
       'frames',
       'zhen',
     ],
-    shortcutHint: '⌘3',
   },
   {
     id: 'lottie-preview',
@@ -112,7 +110,6 @@ export const TOOLS: ToolDefinition[] = [
       'preview',
       'player',
     ],
-    shortcutHint: '⌘4',
   },
   {
     id: 'image-compress',
@@ -137,7 +134,6 @@ export const TOOLS: ToolDefinition[] = [
       'yasuo',
       'tupian',
     ],
-    shortcutHint: '⌘5',
   },
   {
     id: 'image-convert',
@@ -162,7 +158,6 @@ export const TOOLS: ToolDefinition[] = [
       'format',
       'zhuanhuan',
     ],
-    shortcutHint: '⌘6',
   },
   {
     id: 'video-compress',
@@ -184,7 +179,6 @@ export const TOOLS: ToolDefinition[] = [
       'shipin',
       'yasuo',
     ],
-    shortcutHint: '⌘7',
   },
   {
     id: 'video-convert',
@@ -208,7 +202,6 @@ export const TOOLS: ToolDefinition[] = [
       'convert',
       'zhuanhuan',
     ],
-    shortcutHint: '⌘8',
   },
   {
     id: 'life-timer',
@@ -232,6 +225,21 @@ export const TOOLS: ToolDefinition[] = [
       'workday',
       'shenghuo',
     ],
-    shortcutHint: '⌘9',
+  },
+  {
+    id: 'signature-generator',
+    name: '签名生成器',
+    icon: PenTool,
+    accentClass: MONOCHROME_ACCENT_CLASS,
+    theme: MONOCHROME_THEME,
+    keywords: [
+      '签名生成器',
+      '签名',
+      '手写签名',
+      '电子签名',
+      'signature',
+      'sign',
+      'qianming',
+    ],
   },
 ]

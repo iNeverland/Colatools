@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import 'tailwindcss';
+@import '@heroui/styles';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -15,6 +16,26 @@
 }
 
 @layer base {
+  :root,
+  [data-theme='light'] {
+    --accent: #0891b2;
+    --accent-foreground: #ffffff;
+    --focus: #0891b2;
+    --background: #f7f8fa;
+    --surface: #ffffff;
+    --surface-secondary: #f1f3f6;
+  }
+
+  html.dark,
+  [data-theme='dark'] {
+    --accent: #22d3ee;
+    --accent-foreground: #09090b;
+    --focus: #22d3ee;
+    --background: #09090b;
+    --surface: #111115;
+    --surface-secondary: #16161b;
+  }
+
   html,
   body,
   #root {

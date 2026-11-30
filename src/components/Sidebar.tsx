@@ -1,8 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import {
   Search,
-  X,
   Command,
   Pin,
   PanelLeftClose,
@@ -10,6 +8,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react'
+import { Button, Kbd, SearchField, Separator, Tooltip } from '@heroui/react'
 import { ToolDefinition, ToolId } from '../types/tools'
 import { AppLogo } from './AppLogo'
 import {
@@ -32,6 +31,11 @@ interface SidebarProps {
   onResizeWidth?: (nextWidth: number) => void
   isMultiView?: boolean
   draggingToolId?: ToolId | null
+  sidebarDropTarget?: {
+    toolId: ToolId
+    group: 'pinned' | 'unpinned'
+    position: 'before' | 'after'
+  } | null
   onToolPointerDown?: (id: ToolId, e: React.PointerEvent<HTMLButtonElement>) => void
   theme?: 'dark' | 'light'
   onToggleTheme?: () => void
@@ -81,6 +85,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onResizeWidth,
   isMultiView = false,
   draggingToolId = null,
+  sidebarDropTarget = null,
   onToolPointerDown,
   theme = 'dark',
   onToggleTheme,
@@ -91,11 +96,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [highlightedIdx, setHighlightedIdx] = useState<number>(0)
   const [isResizing, setIsResizing] = useState<boolean>(false)
-  const [collapsedTooltip, setCollapsedTooltip] = useState<{
-    label: string
-    top: number
-    left: number
-  } | null>(null)
 
   const clampWidth = React.useCallback((raw: number) => {
     const viewportMax =
@@ -131,12 +131,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     window.addEventListener('mousemove', onMouseMove)
     window.addEventListener('mouseup', onMouseUp)
   }
-
-  useEffect(() => {
-    if (!isCollapsed) {
-      setCollapsedTooltip(null)
-    }
-  }, [isCollapsed])
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
 
@@ -222,21 +216,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const isActive = tool.id === activeToolId
     const isKeyboardFocused = Boolean(normalizedQuery) && orderIndex === highlightedIdx
     const isBeingDragged = draggingToolId === tool.id
+    const group: 'pinned' | 'unpinned' = isPinned ? 'pinned' : 'unpinned'
+    const dropPos =
+      sidebarDropTarget?.toolId === tool.id && sidebarDropTarget.group === group
+        ? sidebarDropTarget.position
+        : null
 
     return (
-      <div key={tool.id} className="group relative flex items-center">
+      <div
+        key={tool.id}
+        data-sidebar-tool-id={tool.id}
+        data-sidebar-group={group}
+        className="group relative flex items-center"
+      >
+        {dropPos === 'before' && (
+          <span className="pointer-events-none absolute -top-1 left-2 right-2 h-0.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] z-20" />
+        )}
         <button
           type="button"
           onPointerDown={(e) => {
-            if (!isMultiView) return
             onToolPointerDown?.(tool.id, e)
           }}
           onClick={() => onSelectTool(tool.id)}
-          title={isMultiView ? `${tool.name}（可拖入右侧窗格）` : tool.name}
-          className={`w-full flex items-center gap-3 pl-2.5 pr-10 py-2 rounded-lg text-left transition-all duration-150 ${
-            isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
-          } ${
-            isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
+          title={isMultiView ? `${tool.name}（可拖动排序或拖入右侧窗格）` : `${tool.name}（可拖动排序）`}
+          className={`w-full flex items-center gap-3 pl-2.5 pr-10 py-2 rounded-lg text-left transition-all duration-150 touch-none ${
+            draggingToolId ? 'cursor-grabbing ' : ''
+          }${
+            isBeingDragged ? 'opacity-50 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
           }${
             isActive
               ? 'bg-white text-neutral-950 shadow-[0_1px_2px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.08] font-medium dark:bg-white/[0.08] dark:text-white dark:shadow-none dark:ring-white/[0.10]'
@@ -260,15 +266,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </button>
 
-        {tool.shortcutHint && (
-          <span className="pointer-events-none absolute right-3 text-[11px] font-mono text-neutral-400 dark:text-neutral-500 transition-opacity group-hover:opacity-0 group-focus-within:opacity-0">
-            {tool.shortcutHint}
-          </span>
-        )}
-
         <button
           type="button"
           draggable={false}
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {
             e.stopPropagation()
             onTogglePin(tool.id)
@@ -283,50 +284,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <Pin className={`w-3.5 h-3.5 ${isPinned ? 'fill-current' : ''}`} />
         </button>
+        {dropPos === 'after' && (
+          <span className="pointer-events-none absolute -bottom-1 left-2 right-2 h-0.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] z-20" />
+        )}
       </div>
     )
   }
 
-  const renderCollapsedToolIcon = (tool: ToolDefinition) => {
+  const renderCollapsedToolIcon = (tool: ToolDefinition, isPinned: boolean) => {
     const Icon = tool.icon
     const isActive = tool.id === activeToolId
     const isBeingDragged = draggingToolId === tool.id
-    const showTooltip = (el: HTMLElement) => {
-      const rect = el.getBoundingClientRect()
-      setCollapsedTooltip({
-        label: tool.name,
-        top: rect.top + rect.height / 2,
-        left: rect.right + 10,
-      })
-    }
+    const group: 'pinned' | 'unpinned' = isPinned ? 'pinned' : 'unpinned'
+    const dropPos =
+      sidebarDropTarget?.toolId === tool.id && sidebarDropTarget.group === group
+        ? sidebarDropTarget.position
+        : null
 
     return (
-      <button
+      <div
         key={tool.id}
-        type="button"
-        onMouseEnter={(e) => showTooltip(e.currentTarget)}
-        onMouseLeave={() => setCollapsedTooltip(null)}
-        onFocus={(e) => showTooltip(e.currentTarget)}
-        onBlur={() => setCollapsedTooltip(null)}
-        onPointerDown={(e) => {
-          setCollapsedTooltip(null)
-          if (!isMultiView) return
-          onToolPointerDown?.(tool.id, e)
-        }}
-        onClick={() => onSelectTool(tool.id)}
-        aria-label={tool.name}
-        className={`w-9 h-9 shrink-0 rounded-lg flex items-center justify-center transition-all duration-150 ${
-          isMultiView ? 'cursor-grab active:cursor-grabbing touch-none' : ''
-        } ${
-          isBeingDragged ? 'opacity-65 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
-        }${
-          isActive
-            ? `${tool.accentClass}`
-            : 'text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-white'
-        }`}
+        data-sidebar-tool-id={tool.id}
+        data-sidebar-group={group}
+        className="relative flex items-center justify-center"
       >
-        <Icon className="w-4 h-4" strokeWidth={2} />
-      </button>
+        {dropPos === 'before' && (
+          <span className="pointer-events-none absolute -top-1.5 left-1 right-1 h-0.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] z-20" />
+        )}
+        <Tooltip.Root delay={300}>
+          <Button
+            isIconOnly
+            size="sm"
+            variant={isActive ? 'secondary' : 'ghost'}
+            onPointerDown={(e) => {
+              onToolPointerDown?.(tool.id, e)
+            }}
+            onPress={() => onSelectTool(tool.id)}
+            aria-label={tool.name}
+            className={`w-9 h-9 shrink-0 rounded-lg transition-all duration-150 touch-none ${
+              draggingToolId ? 'cursor-grabbing ' : ''
+            }${
+              isBeingDragged ? 'opacity-50 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
+            }${
+              isActive
+                ? `${tool.accentClass}`
+                : 'text-neutral-600 hover:bg-neutral-200/70 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-white/[0.07] dark:hover:text-white'
+            }`}
+          >
+            <Icon className="w-4 h-4" strokeWidth={2} />
+          </Button>
+          <Tooltip.Content placement="right" offset={10} showArrow>
+            <Tooltip.Arrow />
+            {tool.name}
+          </Tooltip.Content>
+        </Tooltip.Root>
+        {dropPos === 'after' && (
+          <span className="pointer-events-none absolute -bottom-1.5 left-1 right-1 h-0.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] z-20" />
+        )}
+      </div>
     )
   }
 
@@ -336,25 +351,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
       .filter((t): t is ToolDefinition => Boolean(t))
     const allUnpinned = tools.filter((t) => !pinnedIds.includes(t.id))
 
-    const showCollapsedButtonTooltip = (el: HTMLElement, label: string) => {
-      const rect = el.getBoundingClientRect()
-      setCollapsedTooltip({
-        label,
-        top: rect.top + rect.height / 2,
-        left: rect.right + 10,
-      })
-    }
-
     const expandButton = onToggleCollapse ? (
-      <button
-        type="button"
-        onClick={onToggleCollapse}
-        title="展开侧边栏"
-        aria-label="展开侧边栏"
-        className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
-      >
-        <PanelLeftOpen className="w-4 h-4" />
-      </button>
+      <Tooltip.Root delay={300}>
+        <Button
+          isIconOnly
+          size="sm"
+          variant="ghost"
+          onPress={onToggleCollapse}
+          aria-label="展开侧边栏"
+          className="w-9 h-9 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </Button>
+        <Tooltip.Content placement="right" offset={10} showArrow>
+          <Tooltip.Arrow />
+          展开侧边栏
+        </Tooltip.Content>
+      </Tooltip.Root>
     ) : null
 
     return (
@@ -383,71 +396,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Quick Search Trigger */}
         <div className="pt-0.5 pb-3.5 flex justify-center w-full">
-          <button
-            type="button"
-            onClick={() => {
-              onToggleCollapse?.()
-              window.setTimeout(() => {
-                searchInputRef.current?.focus()
-              }, 80)
-            }}
-            title="搜索 (⌘K)"
-            aria-label="搜索工具"
-            className="w-9 h-9 rounded-lg bg-white border border-neutral-200/90 text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/20 flex items-center justify-center transition-colors"
-          >
-            <Search className="w-4 h-4" />
-          </button>
+          <Tooltip.Root delay={300}>
+            <Button
+              isIconOnly
+              size="sm"
+              variant="outline"
+              onPress={() => {
+                onToggleCollapse?.()
+                window.setTimeout(() => {
+                  searchInputRef.current?.focus()
+                }, 80)
+              }}
+              aria-label="搜索工具"
+              className="w-9 h-9 rounded-lg bg-white border border-neutral-200/90 text-neutral-500 hover:text-neutral-950 hover:border-neutral-300 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/20"
+            >
+              <Search className="w-4 h-4" />
+            </Button>
+            <Tooltip.Content placement="right" offset={10} showArrow>
+              <Tooltip.Arrow />
+              搜索 (⌘K)
+            </Tooltip.Content>
+          </Tooltip.Root>
         </div>
 
-        <div className="w-6 h-px bg-neutral-200/80 dark:bg-white/[0.07] mb-2.5 shrink-0" />
+        <Separator isDecorative className="w-6 mb-2.5 shrink-0 bg-neutral-200/80 dark:bg-white/[0.07]" />
 
         {/* Compact Tool Icons */}
         <nav
           className="flex-1 w-full overflow-y-auto pt-1 px-2 pb-4 flex flex-col items-center gap-2.5"
-          onScroll={() => setCollapsedTooltip(null)}
           aria-label="工具导航"
         >
-          {allPinned.map((tool) => renderCollapsedToolIcon(tool))}
+          {allPinned.map((tool) => renderCollapsedToolIcon(tool, true))}
           {allPinned.length > 0 && allUnpinned.length > 0 && (
-            <div className="w-5 h-px bg-neutral-200/80 dark:bg-white/[0.07] my-1 shrink-0" />
+            <Separator isDecorative className="w-5 my-1 shrink-0 bg-neutral-200/80 dark:bg-white/[0.07]" />
           )}
-          {allUnpinned.map((tool) => renderCollapsedToolIcon(tool))}
+          {allUnpinned.map((tool) => renderCollapsedToolIcon(tool, false))}
         </nav>
 
         {/* Bottom Theme Toggle (Collapsed) */}
         {onToggleTheme && (
           <div className="w-full py-2.5 border-t border-neutral-200/80 dark:border-white/[0.07] flex justify-center shrink-0">
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              onMouseEnter={(e) => showCollapsedButtonTooltip(e.currentTarget, themeToggleLabel)}
-              onMouseLeave={() => setCollapsedTooltip(null)}
-              onFocus={(e) => showCollapsedButtonTooltip(e.currentTarget, themeToggleLabel)}
-              onBlur={() => setCollapsedTooltip(null)}
-              title={themeToggleLabel}
-              aria-label={themeToggleLabel}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
-            >
-              <ThemeIcon className="w-4 h-4" />
-            </button>
+            <Tooltip.Root delay={300}>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={onToggleTheme}
+                aria-label={themeToggleLabel}
+                className="w-9 h-9 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+              >
+                <ThemeIcon className="w-4 h-4" />
+              </Button>
+              <Tooltip.Content placement="right" offset={10} showArrow>
+                <Tooltip.Arrow />
+                {themeToggleLabel}
+              </Tooltip.Content>
+            </Tooltip.Root>
           </div>
         )}
-
-        {collapsedTooltip &&
-          typeof document !== 'undefined' &&
-          createPortal(
-            <div
-              role="tooltip"
-              style={{ top: collapsedTooltip.top, left: collapsedTooltip.left }}
-              className="fixed z-50 -translate-y-1/2 pointer-events-none select-none flex items-center"
-            >
-              <span className="w-2 h-2 -mr-1 rotate-45 bg-white border-l border-b border-neutral-200 dark:bg-[#16161B] dark:border-white/[0.12]" />
-              <span className="relative px-2 py-1 rounded-md bg-white border border-neutral-200 text-[12px] font-medium text-neutral-900 shadow-lg dark:bg-[#16161B] dark:border-white/[0.12] dark:text-neutral-100 whitespace-nowrap">
-                {collapsedTooltip.label}
-              </span>
-            </div>,
-            document.body
-          )}
       </aside>
     )
   }
@@ -476,50 +482,51 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {onToggleCollapse && (
-          <button
-            type="button"
-            onClick={onToggleCollapse}
-            title="收起侧边栏"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="ghost"
+            onPress={onToggleCollapse}
             aria-label="收起侧边栏"
-            className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors shrink-0"
+            className="w-7 h-7 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] shrink-0"
           >
             <PanelLeftClose className="w-4 h-4" />
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Top Search Bar */}
       <div className="px-3.5 pt-1 pb-3.5">
-        <div className="relative flex items-center">
-          <Search className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-3 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            onKeyDown={handleSearchKeyDown}
-            placeholder="搜索…"
-            aria-label="搜索工具"
-            className="w-full h-9 pl-9 pr-12 text-[13px] rounded-lg bg-white text-neutral-900 placeholder:text-neutral-400 border border-neutral-200/90 focus:outline-none focus:ring-1 focus:ring-[#0891B2]/35 focus:border-[#0891B2] dark:bg-white/[0.04] dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:border-white/[0.08] dark:focus:ring-[#22D3EE]/30 dark:focus:border-[#22D3EE]/60 transition-all"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => {
-                onSearchChange('')
-                searchInputRef.current?.focus()
-              }}
-              aria-label="清空搜索"
-              className="absolute right-2.5 p-0.5 rounded text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <kbd className="absolute right-2.5 inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono text-neutral-500 bg-neutral-100 rounded border border-neutral-200 dark:text-neutral-400 dark:bg-white/[0.06] dark:border-white/[0.08] pointer-events-none">
-              <Command className="w-2.5 h-2.5" />K
-            </kbd>
-          )}
-        </div>
+        <SearchField.Root
+          value={searchQuery}
+          onChange={onSearchChange}
+          aria-label="搜索工具"
+          fullWidth
+          variant="secondary"
+        >
+          <SearchField.Group className="h-9 rounded-lg bg-white border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.08] px-2.5 flex items-center gap-2 focus-within:ring-1 focus-within:ring-[#0891B2]/35 focus-within:border-[#0891B2] dark:focus-within:ring-[#22D3EE]/30 dark:focus-within:border-[#22D3EE]/60">
+            <SearchField.SearchIcon className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 shrink-0" />
+            <SearchField.Input
+              ref={searchInputRef}
+              onKeyDown={handleSearchKeyDown}
+              placeholder="搜索…"
+              className="flex-1 min-w-0 text-[13px] bg-transparent text-neutral-900 placeholder:text-neutral-400 dark:text-neutral-100 dark:placeholder:text-neutral-500 focus:outline-none"
+            />
+            {searchQuery ? (
+              <SearchField.ClearButton
+                onPress={() => searchInputRef.current?.focus()}
+                aria-label="清空搜索"
+                className="text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+              />
+            ) : (
+              <Kbd.Root className="pointer-events-none shrink-0 p-0 bg-transparent border-0 shadow-none text-[11px] text-neutral-400 dark:text-neutral-500">
+                <Kbd.Content className="inline-flex items-center gap-0.5 font-mono">
+                  <Command className="w-2.5 h-2.5" />K
+                </Kbd.Content>
+              </Kbd.Root>
+            )}
+          </SearchField.Group>
+        </SearchField.Root>
       </div>
 
       {/* Navigation List */}
@@ -571,16 +578,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Bottom-Left Theme Mode Toggle */}
       {onToggleTheme && (
         <div className="shrink-0 h-12 px-3.5 border-t border-neutral-200/80 dark:border-white/[0.07] flex items-center justify-between">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            title={themeToggleLabel}
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={onToggleTheme}
             aria-label={themeToggleLabel}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-[12.5px] text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06] transition-colors"
+            className="inline-flex items-center gap-2 px-2.5 py-1.5 h-8 rounded-lg text-[12.5px] font-normal text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
           >
             <ThemeIcon className="w-3.5 h-3.5" />
             <span>{themeToggleLabel}</span>
-          </button>
+          </Button>
         </div>
       )}
 

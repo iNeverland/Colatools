@@ -11,8 +11,8 @@ import {
   Archive,
   Columns2,
   X,
-  Loader2,
 } from 'lucide-react'
+import { Alert, Button, Card, Chip, Spinner, Tooltip } from '@heroui/react'
 import {
   TINYPNG_FILE_ACCEPT,
   TINYPNG_FREE_MONTHLY_LIMIT,
@@ -287,10 +287,10 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <div
-        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden ${
+      <Card.Root
+        className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
-            ? 'bg-transparent'
+            ? 'bg-transparent border-0 shadow-none rounded-none'
             : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
@@ -316,41 +316,38 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
           }`}
         >
           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors shrink-0 ${
-                compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-              }`}
+            <Button
+              size="sm"
+              variant="primary"
+              onPress={() => fileInputRef.current?.click()}
+              className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
             >
               <Upload className="w-3.5 h-3.5" />
               <span>添加</span>
-            </button>
+            </Button>
 
             {stats.pendingOrErrorCount > 0 && (
-              <button
-                type="button"
-                onClick={handleCompressPending}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-                }`}
+              <Button
+                size="sm"
+                variant="primary"
+                onPress={handleCompressPending}
+                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>压缩 ({stats.pendingOrErrorCount})</span>
-              </button>
+              </Button>
             )}
 
             {stats.doneCount > 0 && (
-              <button
-                type="button"
-                onClick={handleDownloadAll}
-                disabled={isZipping}
-                className={`inline-flex items-center gap-1.5 rounded-lg font-medium bg-white hover:bg-neutral-100 text-neutral-700 border border-neutral-200 dark:bg-white/[0.05] dark:hover:bg-white/[0.09] dark:text-neutral-200 dark:border-white/[0.08] disabled:opacity-50 transition-colors shrink-0 ${
-                  compact ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-[12px]'
-                }`}
+              <Button
+                size="sm"
+                variant="secondary"
+                onPress={() => void handleDownloadAll()}
+                isDisabled={isZipping}
+                className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
               >
                 {isZipping ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <Spinner size="sm" color="current" />
                 ) : stats.doneCount > 1 ? (
                   <Archive className="w-3.5 h-3.5" />
                 ) : (
@@ -359,38 +356,45 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 <span>
                   {stats.doneCount > 1 ? `导出 ZIP (${stats.doneCount})` : '下载'}
                 </span>
-              </button>
+              </Button>
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
             {compressionCount !== null && (
-              <span
-                title="TinyPNG 本月已用额度"
-                className="inline-flex items-center px-2 py-1 rounded-md bg-white border border-neutral-200 text-[11px] font-mono text-neutral-600 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-300 tabular-nums"
-              >
-                {compressionCount}/{TINYPNG_FREE_MONTHLY_LIMIT}
-              </span>
+              <Tooltip.Root delay={300}>
+                <Chip
+                  size="sm"
+                  variant="secondary"
+                  className="bg-white border border-neutral-200 text-[11px] font-mono text-neutral-600 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-300 tabular-nums"
+                >
+                  <Chip.Label>
+                    {compressionCount}/{TINYPNG_FREE_MONTHLY_LIMIT}
+                  </Chip.Label>
+                </Chip>
+                <Tooltip.Content placement="bottom" offset={6}>
+                  TinyPNG 本月已用额度
+                </Tooltip.Content>
+              </Tooltip.Root>
             )}
 
-            <button
-              type="button"
-              onClick={handleToggleSuffix}
-              title="切换输出文件名后缀"
-              className="hidden sm:inline-flex items-center px-2 py-1 rounded-md bg-white hover:bg-neutral-100 border border-neutral-200 text-[11px] font-mono text-neutral-600 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:border-white/[0.08] dark:text-neutral-300 transition-colors"
+            <Button
+              size="sm"
+              variant="outline"
+              onPress={handleToggleSuffix}
+              className="hidden sm:inline-flex h-7 px-2 rounded-md text-[11px] font-mono"
             >
               {keepOriginalName ? '原名' : '+min'}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              onClick={() => setShowKeyPanel((v) => !v)}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors ${
+            <Button
+              size="sm"
+              variant={keyInfo.source === 'none' ? 'secondary' : showKeyPanel ? 'primary' : 'outline'}
+              onPress={() => setShowKeyPanel((v) => !v)}
+              className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
                 keyInfo.source === 'none'
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
-                  : showKeyPanel
-                    ? 'bg-neutral-900 text-white border-neutral-900 dark:bg-white dark:text-neutral-950 dark:border-white'
-                    : 'bg-white hover:bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-white/[0.04] dark:hover:bg-white/[0.08] dark:text-neutral-300 dark:border-white/[0.08]'
+                  : ''
               }`}
             >
               <KeyRound className="w-3.5 h-3.5" />
@@ -401,18 +405,19 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                     ? 'Key · 内置'
                     : '配置 Key'}
               </span>
-            </button>
+            </Button>
 
             {items.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearAll}
-                title="清空"
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={handleClearAll}
                 aria-label="清空"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+                className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -434,19 +439,23 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
         {/* Notice Banner */}
         {noticeMsg && (
-          <div className="shrink-0 px-3.5 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-2 text-[12px] text-amber-800 dark:text-amber-300">
-            <div className="flex items-center gap-2 min-w-0">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{noticeMsg}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => compressTaskStore.setNoticeMsg(null)}
-              className="text-[11.5px] font-medium hover:underline shrink-0"
-            >
-              关闭
-            </button>
-          </div>
+          <Alert.Root
+            status="warning"
+            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-amber-500/20 px-3.5 py-2"
+          >
+            <Alert.Indicator />
+            <Alert.Content className="flex-row items-center justify-between gap-2 min-w-0">
+              <Alert.Description className="truncate text-[12px]">{noticeMsg}</Alert.Description>
+              <Button
+                size="sm"
+                variant="ghost"
+                onPress={() => compressTaskStore.setNoticeMsg(null)}
+                className="h-6 px-2 text-[11.5px] font-medium shrink-0"
+              >
+                关闭
+              </Button>
+            </Alert.Content>
+          </Alert.Root>
         )}
 
         {/* Summary Bar */}
@@ -458,7 +467,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
               </span>
               {stats.compressingCount > 0 && (
                 <span className="inline-flex items-center gap-1 text-[#0891B2] dark:text-[#22D3EE]">
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <Spinner size="sm" color="accent" />
                   处理中 {stats.compressingCount}
                 </span>
               )}
@@ -469,9 +478,11 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 <span className="text-neutral-500 dark:text-neutral-400">
                   {formatBytes(stats.totalInputDone)} → {formatBytes(stats.totalOutputDone)}
                 </span>
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-semibold">
-                  -{formatBytes(stats.savedBytes)} ({formatSavedPercent(stats.totalInputDone, stats.totalOutputDone)})
-                </span>
+                <Chip size="sm" variant="soft" color="success" className="font-mono text-[11px] font-semibold">
+                  <Chip.Label>
+                    -{formatBytes(stats.savedBytes)} ({formatSavedPercent(stats.totalInputDone, stats.totalOutputDone)})
+                  </Chip.Label>
+                </Chip>
               </div>
             )}
           </div>
@@ -589,7 +600,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                             </>
                           ) : isCompressing ? (
                             <span className="inline-flex items-center gap-1.5 text-[#0891B2] dark:text-[#22D3EE]">
-                              <Loader2 className="w-3 h-3 animate-spin" />
+                              <Spinner size="sm" color="accent" />
                               <span>压缩中…</span>
                             </span>
                           ) : isError ? (
@@ -673,7 +684,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </Card.Root>
 
       {/* Before / After Comparison Modal */}
       {compareItem && compareItem.resultUrl && (

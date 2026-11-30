@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { Gamepad2, Maximize2, Minimize2, Moon, RotateCcw } from 'lucide-react'
+import { Button, Chip, Tabs, Tooltip } from '@heroui/react'
 import { getCurrentWindow, LogicalPosition, LogicalSize } from '@tauri-apps/api/window'
 import { isTauriWindowAvailable } from '../WindowControls'
 import {
@@ -631,24 +632,25 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
         )}
 
         {effectiveMinimized && (
-          <button
-            type="button"
+          <Button
+            isIconOnly
+            size="sm"
+            variant="outline"
             data-no-drag="true"
-            onClick={() => {
+            onPress={() => {
               if (floatingCapsule) {
                 onExitFloatingCapsule?.()
               } else {
                 setIsMinimized(false)
               }
             }}
-            title="展开完整界面"
             aria-label="展开完整界面"
-            className={`absolute z-40 inline-flex items-center justify-center w-6 h-6 rounded-full bg-neutral-100/95 border border-neutral-200/90 text-neutral-600 hover:text-neutral-950 hover:border-neutral-300 dark:bg-[#14161F]/95 dark:border-white/[0.14] dark:text-neutral-300 dark:hover:text-white dark:hover:border-white/35 shadow-sm transition-opacity duration-150 cursor-pointer opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto ${
+            className={`absolute z-40 w-6 h-6 min-w-6 rounded-full bg-neutral-100/95 border border-neutral-200/90 text-neutral-600 hover:text-neutral-950 hover:border-neutral-300 dark:bg-[#14161F]/95 dark:border-white/[0.14] dark:text-neutral-300 dark:hover:text-white dark:hover:border-white/35 shadow-sm transition-opacity duration-150 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-visible:opacity-100 focus-visible:pointer-events-auto ${
               floatingCapsule ? 'top-1.5 right-2.5' : 'top-3 right-3'
             }`}
           >
             <Maximize2 className="w-3 h-3" />
-          </button>
+          </Button>
         )}
 
         <div
@@ -663,70 +665,81 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
           {/* Top Status Row: Countdown / Rest Status Pill + Mode Switcher + Minimize */}
           {!effectiveMinimized && (
             <div className="w-full flex flex-wrap items-center justify-center gap-2">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-800 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-200 text-[13px] font-medium shadow-xs dark:shadow-sm tabular-nums">
-                {dayType.isRestDay ? (
-                  uiState.actInfo.isSleepPhase ? (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
-                      <Moon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
-                    </>
+              <Chip
+                size="md"
+                variant="secondary"
+                className="px-3.5 py-1 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-800 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-200 text-[13px] font-medium shadow-xs dark:shadow-sm tabular-nums"
+              >
+                <Chip.Label className="inline-flex items-center gap-2">
+                  {dayType.isRestDay ? (
+                    uiState.actInfo.isSleepPhase ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400 shadow-[0_0_8px_rgba(129,140,248,0.85)]" />
+                        <Moon className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-300" />
+                      </>
+                    ) : (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
+                        <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#34D399]" />
+                      </>
+                    )
                   ) : (
-                    <>
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-[#34D399] shadow-[0_0_8px_rgba(52,211,153,0.85)]" />
-                      <Gamepad2 className="w-3.5 h-3.5 text-emerald-600 dark:text-[#34D399]" />
-                    </>
-                  )
-                ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
-                )}
-                <span>{uiState.countdownText}</span>
-              </div>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
+                  )}
+                  <span>{uiState.countdownText}</span>
+                </Chip.Label>
+              </Chip>
 
-              <div
-                role="group"
-                aria-label="工作日与休息日模式切换"
-                className="inline-flex items-center p-0.5 rounded-full bg-neutral-100/90 border border-neutral-200/90 dark:bg-[#14161F] dark:border-white/[0.08] text-[11px]"
-              >
-                {(
-                  [
-                    { id: 'auto', label: '自动' },
-                    { id: 'workday', label: '工作日' },
-                    { id: 'restday', label: '休息日' },
-                  ] as const
-                ).map((opt) => {
-                  const selected = dayModeOverride === opt.id
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setDayModeOverride(opt.id)}
-                      className={`px-2 py-0.5 rounded-full transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-white text-neutral-900 shadow-xs font-medium dark:bg-white/[0.12] dark:text-white dark:shadow-none'
-                          : 'text-neutral-500 hover:text-neutral-800 dark:text-neutral-400 dark:hover:text-neutral-200'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (onEnterFloatingCapsule) {
-                    onEnterFloatingCapsule()
-                  } else {
-                    setIsMinimized(true)
-                  }
+              <Tabs.Root
+                selectedKey={dayModeOverride}
+                onSelectionChange={(key) => {
+                  if (key) setDayModeOverride(key as DayModeOverride)
                 }}
-                title="悬浮置顶（仅显示胶囊）"
-                aria-label="悬浮置顶（仅显示胶囊）"
-                className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
               >
-                <Minimize2 className="w-3 h-3" />
-              </button>
+                <Tabs.List
+                  aria-label="工作日与休息日模式切换"
+                  className="inline-flex items-center p-0.5 rounded-full bg-neutral-100/90 border border-neutral-200/90 dark:bg-[#14161F] dark:border-white/[0.08] text-[11px] gap-0.5"
+                >
+                  {(
+                    [
+                      { id: 'auto', label: '自动' },
+                      { id: 'workday', label: '工作日' },
+                      { id: 'restday', label: '休息日' },
+                    ] as const
+                  ).map((opt) => (
+                    <Tabs.Tab
+                      key={opt.id}
+                      id={opt.id}
+                      className="relative z-10 w-auto whitespace-nowrap shrink-0 h-5 px-2.5 rounded-full text-neutral-500 hover:text-neutral-800 data-[selected=true]:text-neutral-900 data-[selected=true]:font-medium dark:text-neutral-400 dark:hover:text-neutral-200 dark:data-[selected=true]:text-white transition-colors"
+                    >
+                      <span className="relative z-10">{opt.label}</span>
+                      <Tabs.Indicator className="rounded-full bg-white shadow-xs dark:bg-white/[0.12] dark:shadow-none" />
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+              </Tabs.Root>
+
+              <Tooltip.Root delay={300}>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="outline"
+                  onPress={() => {
+                    if (onEnterFloatingCapsule) {
+                      onEnterFloatingCapsule()
+                    } else {
+                      setIsMinimized(true)
+                    }
+                  }}
+                  aria-label="悬浮置顶（仅显示胶囊）"
+                  className="w-6 h-6 min-w-6 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.08] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30"
+                >
+                  <Minimize2 className="w-3 h-3" />
+                </Button>
+                <Tooltip.Content placement="bottom" offset={6}>
+                  悬浮置顶（仅显示胶囊）
+                </Tooltip.Content>
+              </Tooltip.Root>
             </div>
           )}
 
@@ -824,15 +837,21 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                       : '按周末识别'}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={syncToRealtime}
-                title="恢复跟随当前真实时间"
-                aria-label="恢复跟随当前真实时间"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
+              <Tooltip.Root delay={300}>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="outline"
+                  onPress={syncToRealtime}
+                  aria-label="恢复跟随当前真实时间"
+                  className="w-7 h-7 min-w-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </Button>
+                <Tooltip.Content placement="top" offset={6}>
+                  恢复跟随当前真实时间
+                </Tooltip.Content>
+              </Tooltip.Root>
             </div>
           ) : (
             <div className="w-full flex flex-wrap items-center justify-center gap-2">
@@ -864,15 +883,21 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                   </div>
                 )
               })}
-              <button
-                type="button"
-                onClick={syncToRealtime}
-                title="恢复跟随当前真实时间"
-                aria-label="恢复跟随当前真实时间"
-                className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30 transition-colors cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-              </button>
+              <Tooltip.Root delay={300}>
+                <Button
+                  isIconOnly
+                  size="sm"
+                  variant="outline"
+                  onPress={syncToRealtime}
+                  aria-label="恢复跟随当前真实时间"
+                  className="w-7 h-7 min-w-7 rounded-full bg-neutral-100/90 border border-neutral-200/90 text-neutral-500 hover:text-neutral-900 hover:border-neutral-300 dark:bg-[#14161F] dark:border-white/[0.10] dark:text-neutral-400 dark:hover:text-white dark:hover:border-white/30"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                </Button>
+                <Tooltip.Content placement="top" offset={6}>
+                  恢复跟随当前真实时间
+                </Tooltip.Content>
+              </Tooltip.Root>
             </div>
           ))}
         </div>
