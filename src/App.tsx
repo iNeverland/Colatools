@@ -5,6 +5,7 @@ import { TOOLS, ToolId } from './types/tools'
 import { Sidebar } from './components/Sidebar'
 import { AppLogo } from './components/AppLogo'
 import {
+  MacTrafficLights,
   WindowControls,
   handleWindowDragMouseDown,
   isTauriWindowAvailable,
@@ -90,6 +91,8 @@ export default function App() {
     return 260
   })
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
+  const [isTauriWindow] = useState<boolean>(() => isTauriWindowAvailable())
+  const [isWindowMaximized, setIsWindowMaximized] = useState<boolean>(false)
   const [isCapsuleFloating, setIsCapsuleFloating] = useState<boolean>(false)
   const prevWindowBoundsRef = useRef<{
     width: number
@@ -386,6 +389,36 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!isTauriWindow) return
+    document.documentElement.classList.add('tauri-rounded')
+    const appWindow = getCurrentWindow()
+    let unlisten: (() => void) | null = null
+
+    const syncMaximized = async () => {
+      try {
+        setIsWindowMaximized(await appWindow.isMaximized())
+      } catch {
+        // Ignore window state query errors
+      }
+    }
+
+    void syncMaximized()
+    void appWindow
+      .onResized(() => {
+        void syncMaximized()
+      })
+      .then((fn) => {
+        unlisten = fn
+      })
+      .catch(() => {})
+
+    return () => {
+      document.documentElement.classList.remove('tauri-rounded')
+      unlisten?.()
+    }
+  }, [isTauriWindow])
+
   if (isCapsuleFloating) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-transparent p-0 overflow-hidden">
@@ -400,7 +433,13 @@ export default function App() {
   }
 
   return (
-    <div className="h-full w-full flex bg-[#F7F8FA] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 overflow-hidden">
+    <div
+      className={`h-full w-full flex bg-[#F7F8FA] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 overflow-hidden ${
+        isTauriWindow && !isWindowMaximized
+          ? 'rounded-xl border border-neutral-200/80 dark:border-white/[0.08]'
+          : ''
+      }`}
+    >
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
@@ -466,6 +505,7 @@ export default function App() {
           className="h-13 shrink-0 px-5 border-b border-neutral-200/80 bg-[#F7F8FA]/85 dark:border-white/[0.07] dark:bg-[#09090B]/85 backdrop-blur-md flex items-center justify-between gap-3 select-none"
         >
           <div className="flex items-center gap-2.5 min-w-0">
+            <MacTrafficLights className="md:hidden mr-1" />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}

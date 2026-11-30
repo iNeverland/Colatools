@@ -12,7 +12,11 @@ import {
 } from 'lucide-react'
 import { ToolDefinition, ToolId } from '../types/tools'
 import { AppLogo } from './AppLogo'
-import { handleWindowDragMouseDown } from './WindowControls'
+import {
+  MacTrafficLights,
+  handleWindowDragMouseDown,
+  usesMacNativeTrafficLights,
+} from './WindowControls'
 
 interface SidebarProps {
   tools: ToolDefinition[]
@@ -83,6 +87,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const themeToggleLabel = theme === 'dark' ? '浅色模式' : '深色模式'
   const ThemeIcon = theme === 'dark' ? Sun : Moon
+  const hasMacTrafficLights = usesMacNativeTrafficLights()
   const searchInputRef = useRef<HTMLInputElement>(null)
   const [highlightedIdx, setHighlightedIdx] = useState<number>(0)
   const [isResizing, setIsResizing] = useState<boolean>(false)
@@ -340,28 +345,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
       })
     }
 
+    const expandButton = onToggleCollapse ? (
+      <button
+        type="button"
+        onClick={onToggleCollapse}
+        title="展开侧边栏"
+        aria-label="展开侧边栏"
+        className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+      >
+        <PanelLeftOpen className="w-4 h-4" />
+      </button>
+    ) : null
+
     return (
-      <aside className="w-[60px] shrink-0 h-full flex flex-col items-center bg-[#F1F3F6] dark:bg-[#0D0D10] border-r border-neutral-200/80 dark:border-white/[0.07] select-none transition-[width] duration-200 ease-out">
-        {/* Collapsed Top Bar: Expand Button */}
+      <aside
+        className={`${
+          hasMacTrafficLights ? 'w-[68px]' : 'w-[60px]'
+        } shrink-0 h-full flex flex-col items-center bg-[#F1F3F6] dark:bg-[#0D0D10] border-r border-neutral-200/80 dark:border-white/[0.07] select-none transition-[width] duration-200 ease-out`}
+      >
+        {/* Collapsed Top Bar: macOS Traffic Lights or Expand Button */}
         <div
           data-tauri-drag-region
           onMouseDown={handleWindowDragMouseDown}
           className="h-13 w-full flex items-center justify-center shrink-0"
         >
-          {onToggleCollapse ? (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title="展开侧边栏"
-              aria-label="展开侧边栏"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/70 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
-            >
-              <PanelLeftOpen className="w-4 h-4" />
-            </button>
+          {hasMacTrafficLights ? (
+            <MacTrafficLights />
           ) : (
-            <AppLogo size={24} className="rounded-md" />
+            expandButton ?? <AppLogo size={24} className="rounded-md" />
           )}
         </div>
+
+        {/* Expand Button below traffic lights on macOS */}
+        {hasMacTrafficLights && expandButton && (
+          <div className="pb-2 flex justify-center w-full">{expandButton}</div>
+        )}
 
         {/* Quick Search Trigger */}
         <div className="pt-0.5 pb-3.5 flex justify-center w-full">
@@ -445,9 +463,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div
         data-tauri-drag-region
         onMouseDown={handleWindowDragMouseDown}
-        className="h-13 px-4 shrink-0 flex items-center justify-between gap-2.5"
+        className={`h-13 shrink-0 flex items-center justify-between gap-2.5 ${
+          hasMacTrafficLights ? 'pl-3.5 pr-3' : 'px-4'
+        }`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
+          {hasMacTrafficLights && <MacTrafficLights className="mr-0.5" />}
           <AppLogo size={24} className="rounded-md" />
           <span className="text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
             棱镜工具集

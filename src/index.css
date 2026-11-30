@@ -48,7 +48,10 @@
 
   html.capsule-mini,
   html.capsule-mini body,
-  html.capsule-mini #root {
+  html.capsule-mini #root,
+  html.tauri-rounded,
+  html.tauri-rounded body,
+  html.tauri-rounded #root {
     background-color: transparent !important;
   }
 
