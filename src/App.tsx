@@ -21,6 +21,7 @@ import { VideoCompressTool } from './components/tools/VideoCompressTool'
 import { VideoConvertTool } from './components/tools/VideoConvertTool'
 import { LifeTimerTool } from './components/tools/LifeTimerTool'
 import { SignatureGeneratorTool } from './components/tools/SignatureGeneratorTool'
+import { useAppUpdater } from './utils/updater'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
 type PaneSlot = ToolId | null
@@ -91,6 +92,13 @@ export default function App() {
     return initial
   })
   const [viewMode, setViewMode] = useState<ViewMode>('single')
+  const {
+    appVersion,
+    updateVersion,
+    isUpdating,
+    updateProgress,
+    installUpdate,
+  } = useAppUpdater()
   const [paneTools, setPaneTools] = useState<[PaneSlot, PaneSlot, PaneSlot, PaneSlot]>([
     'translator',
     null,
@@ -583,6 +591,11 @@ export default function App() {
           onToolPointerDown={handleToolPointerDown}
           theme={theme}
           onToggleTheme={handleToggleTheme}
+          appVersion={appVersion}
+          updateVersion={updateVersion}
+          isUpdating={isUpdating}
+          updateProgress={updateProgress}
+          onInstallUpdate={() => void installUpdate()}
         />
       </div>
 
@@ -608,6 +621,11 @@ export default function App() {
               onToolPointerDown={handleToolPointerDown}
               theme={theme}
               onToggleTheme={handleToggleTheme}
+              appVersion={appVersion}
+              updateVersion={updateVersion}
+              isUpdating={isUpdating}
+              updateProgress={updateProgress}
+              onInstallUpdate={() => void installUpdate()}
             />
             <Button
               isIconOnly

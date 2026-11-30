@@ -39,6 +39,11 @@ interface SidebarProps {
   onToolPointerDown?: (id: ToolId, e: React.PointerEvent<HTMLButtonElement>) => void
   theme?: 'dark' | 'light'
   onToggleTheme?: () => void
+  appVersion?: string
+  updateVersion?: string | null
+  isUpdating?: boolean
+  updateProgress?: number | null
+  onInstallUpdate?: () => void
 }
 
 const DEFAULT_SIDEBAR_WIDTH = 260
@@ -89,6 +94,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToolPointerDown,
   theme = 'dark',
   onToggleTheme,
+  appVersion,
+  updateVersion = null,
+  isUpdating = false,
+  updateProgress = null,
+  onInstallUpdate,
 }) => {
   const themeToggleLabel = theme === 'dark' ? '浅色模式' : '深色模式'
   const ThemeIcon = theme === 'dark' ? Sun : Moon
@@ -575,19 +585,70 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </nav>
 
-      {/* Bottom-Left Theme Mode Toggle */}
-      {onToggleTheme && (
-        <div className="shrink-0 h-12 px-3.5 border-t border-neutral-200/80 dark:border-white/[0.07] flex items-center justify-between">
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={onToggleTheme}
-            aria-label={themeToggleLabel}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 h-8 rounded-lg text-[12.5px] font-normal text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
-          >
-            <ThemeIcon className="w-3.5 h-3.5" />
-            <span>{themeToggleLabel}</span>
-          </Button>
+      {/* Bottom Bar: Left Version (with silent update dot) & Right Icon-Only Theme Toggle */}
+      {(appVersion || onToggleTheme) && (
+        <div className="shrink-0 h-12 px-3.5 border-t border-neutral-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2">
+          <div className="min-w-0 flex items-center">
+            {appVersion &&
+              (updateVersion ? (
+                <Tooltip.Root delay={300}>
+                  <button
+                    type="button"
+                    disabled={isUpdating}
+                    onClick={() => onInstallUpdate?.()}
+                    aria-label={
+                      isUpdating
+                        ? '正在安装更新'
+                        : `当前版本 v${appVersion}，发现新版本 v${updateVersion}，点击安装更新`
+                    }
+                    className="relative inline-flex items-center px-1.5 py-1 rounded-md font-mono text-[11.5px] font-medium text-[#0891B2] dark:text-[#22D3EE] hover:bg-[#0891B2]/10 dark:hover:bg-[#22D3EE]/10 transition-colors disabled:opacity-70"
+                  >
+                    <span>
+                      {isUpdating
+                        ? updateProgress !== null
+                          ? `更新中 ${updateProgress}%`
+                          : '更新中…'
+                        : `v${appVersion}`}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-0.5 right-0 w-1.5 h-1.5 rounded-full bg-[#0891B2] dark:bg-[#22D3EE] ${
+                        isUpdating ? 'animate-pulse' : ''
+                      }`}
+                    />
+                  </button>
+                  <Tooltip.Content placement="top" offset={8} showArrow>
+                    <Tooltip.Arrow />
+                    {isUpdating
+                      ? '正在下载并安装更新…'
+                      : `发现新版本 v${updateVersion}，点击立即更新`}
+                  </Tooltip.Content>
+                </Tooltip.Root>
+              ) : (
+                <span className="px-1.5 py-1 font-mono text-[11.5px] text-neutral-400 dark:text-neutral-500 select-none">
+                  v{appVersion}
+                </span>
+              ))}
+          </div>
+
+          {onToggleTheme && (
+            <Tooltip.Root delay={300}>
+              <Button
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={onToggleTheme}
+                aria-label={themeToggleLabel}
+                className="w-8 h-8 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.06]"
+              >
+                <ThemeIcon className="w-4 h-4" />
+              </Button>
+              <Tooltip.Content placement="top" offset={8} showArrow>
+                <Tooltip.Arrow />
+                {themeToggleLabel}
+              </Tooltip.Content>
+            </Tooltip.Root>
+          )}
         </div>
       )}
 
