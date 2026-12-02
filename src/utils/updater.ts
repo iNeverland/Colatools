@@ -8,20 +8,43 @@ function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 }
 
+export type UpdateCheckStatus = 'idle' | 'checking' | 'up-to-date' | 'available' | 'error'
+
 export interface AppUpdaterState {
   appVersion: string
   updateVersion: string | null
+  isChecking: boolean
+  checkStatus: UpdateCheckStatus
   isUpdating: boolean
   updateProgress: number | null
+  checkForUpdate: () => Promise<void>
   installUpdate: () => Promise<void>
 }
 
 export function useAppUpdater(): AppUpdaterState {
   const [appVersion, setAppVersion] = useState<string>(pkg.version)
   const [updateVersion, setUpdateVersion] = useState<string | null>(null)
+  const [isChecking, setIsChecking] = useState(false)
+  const [checkStatus, setCheckStatus] = useState<UpdateCheckStatus>('idle')
   const [isUpdating, setIsUpdating] = useState(false)
   const [updateProgress, setUpdateProgress] = useState<number | null>(null)
   const updateRef = useRef<Update | null>(null)
+  const resetTimerRef = useRef<number | null>(null)
+
+  const clearResetTimer = useCallback(() => {
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current)
+      resetTimerRef.current = null
+    }
+  }, [])
+
+  const scheduleResetStatus = useCallback(() => {
+    clearResetTimer()
+    resetTimerRef.current = window.setTimeout(() => {
+      setCheckStatus('idle')
+      resetTimerRef.current = null
+    }, 2500)
+  }, [clearResetTimer])
 
   useEffect(() => {
     let cancelled = false
@@ -41,6 +64,7 @@ export function useAppUpdater(): AppUpdaterState {
         if (!cancelled && update) {
           updateRef.current = update
           setUpdateVersion(update.version)
+          setCheckStatus('available')
         }
       } catch {
         // Silent check: never bother user on network/config errors
@@ -50,8 +74,36 @@ export function useAppUpdater(): AppUpdaterState {
     void init()
     return () => {
       cancelled = true
+      clearResetTimer()
     }
-  }, [])
+  }, [clearResetTimer])
+
+  const checkForUpdate = useCallback(async () => {
+    if (!isTauriRuntime() || isChecking || isUpdating) return
+
+    clearResetTimer()
+    setIsChecking(true)
+    setCheckStatus('checking')
+
+    try {
+      const update = await check()
+      if (update) {
+        updateRef.current = update
+        setUpdateVersion(update.version)
+        setCheckStatus('available')
+      } else {
+        updateRef.current = null
+        setUpdateVersion(null)
+        setCheckStatus('up-to-date')
+        scheduleResetStatus()
+      }
+    } catch {
+      setCheckStatus('error')
+      scheduleResetStatus()
+    } finally {
+      setIsChecking(false)
+    }
+  }, [clearResetTimer, isChecking, isUpdating, scheduleResetStatus])
 
   const installUpdate = useCallback(async () => {
     const update = updateRef.current
@@ -89,8 +141,11 @@ export function useAppUpdater(): AppUpdaterState {
   return {
     appVersion,
     updateVersion,
+    isChecking,
+    checkStatus,
     isUpdating,
     updateProgress,
+    checkForUpdate,
     installUpdate,
   }
 }

@@ -96,8 +96,11 @@ export default function App() {
   const {
     appVersion,
     updateVersion,
+    isChecking,
+    checkStatus,
     isUpdating,
     updateProgress,
+    checkForUpdate,
     installUpdate,
   } = useAppUpdater()
   const [paneTools, setPaneTools] = useState<[PaneSlot, PaneSlot, PaneSlot, PaneSlot]>([
@@ -598,8 +601,11 @@ export default function App() {
           onToggleTheme={handleToggleTheme}
           appVersion={appVersion}
           updateVersion={updateVersion}
+          isChecking={isChecking}
+          checkStatus={checkStatus}
           isUpdating={isUpdating}
           updateProgress={updateProgress}
+          onCheckUpdate={() => void checkForUpdate()}
           onInstallUpdate={() => void installUpdate()}
         />
       </div>
@@ -628,8 +634,11 @@ export default function App() {
               onToggleTheme={handleToggleTheme}
               appVersion={appVersion}
               updateVersion={updateVersion}
+              isChecking={isChecking}
+              checkStatus={checkStatus}
               isUpdating={isUpdating}
               updateProgress={updateProgress}
+              onCheckUpdate={() => void checkForUpdate()}
               onInstallUpdate={() => void installUpdate()}
             />
             <Button

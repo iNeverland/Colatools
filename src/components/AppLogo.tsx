@@ -12,7 +12,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   return (
     <img
       src="/app-logo.png"
-      alt="棱镜工具集 Logo"
+      alt="Cola tools Logo"
       width={size}
       height={size}
       draggable={false}

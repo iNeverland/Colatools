@@ -37,16 +37,16 @@ interface CorpusEntry {
 const PHRASE_CORPUS: CorpusEntry[] = [
   {
     translations: {
-      en: 'Welcome to Prism Tools. Everything you need in one fast desktop workspace.',
-      zh: '欢迎使用棱镜工具集。在一个高效的桌面工作区中汇聚您所需的一切工具。',
-      ja: '棱镜工具集へようこそ。必要なすべてのツールをひとつの高速なデスクトップ空間に。',
-      es: 'Bienvenido a Prism Tools. Todo lo que necesitas en un espacio de escritorio rápido.',
-      fr: 'Bienvenue sur Prism Tools. Tout ce dont vous avez besoin dans un espace bureau rapide.',
-      de: 'Willkommen bei Prism Tools. Alles, was Sie brauchen, in einem schnellen Desktop-Arbeitsbereich.',
+      en: 'Welcome to Cola tools. Everything you need in one fast desktop workspace.',
+      zh: '欢迎使用 Cola tools。在一个高效的桌面工作区中汇聚您所需的一切工具。',
+      ja: 'Cola tools へようこそ。必要なすべてのツールをひとつの高速なデスクトップ空間に。',
+      es: 'Bienvenido a Cola tools. Todo lo que necesitas en un espacio de escritorio rápido.',
+      fr: 'Bienvenue sur Cola tools. Tout ce dont vous avez besoin dans un espace bureau rapide.',
+      de: 'Willkommen bei Cola tools. Alles, was Sie brauchen, in einem schnellen Desktop-Arbeitsbereich.',
     },
     phonetics: {
-      zh: 'Huānyíng shǐyòng Léngjìng Gōngjùjí. Zài yīgè gāoxiào de zhuōmiàn gōngzuòqū zhōng huìjù nín suǒ xū de yīqiè gōngjù.',
-      ja: 'Rōkyō Tsūru-shū e yōkoso. Hitsuyō na subete no tsūru o hitotsu no kōsoku na desukutoppu kūkan ni.',
+      zh: 'Huānyíng shǐyòng Cola tools. Zài yīgè gāoxiào de zhuōmiàn gōngzuòqū zhōng huìjù nín suǒ xū de yīqiè gōngjù.',
+      ja: 'Cola tools e yōkoso. Hitsuyō na subete no tsūru o hitotsu no kōsoku na desukutoppu kūkan ni.',
     },
   },
   {

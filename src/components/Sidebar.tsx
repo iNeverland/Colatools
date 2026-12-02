@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Button, Kbd, SearchField, Separator, Tooltip } from '@heroui/react'
 import { ToolDefinition, ToolId } from '../types/tools'
+import type { UpdateCheckStatus } from '../utils/updater'
 import { AppLogo } from './AppLogo'
 import {
   MacTrafficLights,
@@ -41,8 +42,11 @@ interface SidebarProps {
   onToggleTheme?: () => void
   appVersion?: string
   updateVersion?: string | null
+  isChecking?: boolean
+  checkStatus?: UpdateCheckStatus
   isUpdating?: boolean
   updateProgress?: number | null
+  onCheckUpdate?: () => void
   onInstallUpdate?: () => void
 }
 
@@ -96,8 +100,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onToggleTheme,
   appVersion,
   updateVersion = null,
+  isChecking = false,
+  checkStatus = 'idle',
   isUpdating = false,
   updateProgress = null,
+  onCheckUpdate,
   onInstallUpdate,
 }) => {
   const themeToggleLabel = theme === 'dark' ? '浅色模式' : '深色模式'
@@ -487,7 +494,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {hasMacTrafficLights && <MacTrafficLights className="mr-0.5" />}
           <AppLogo size={24} className="rounded-md" />
           <span className="text-[14px] font-semibold tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
-            棱镜工具集
+            Cola tools
           </span>
         </div>
 
@@ -625,9 +632,43 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </Tooltip.Content>
                 </Tooltip.Root>
               ) : (
-                <span className="px-1.5 py-1 font-mono text-[11.5px] text-neutral-400 dark:text-neutral-500 select-none">
-                  v{appVersion}
-                </span>
+                <Tooltip.Root delay={300}>
+                  <button
+                    type="button"
+                    disabled={isChecking}
+                    onClick={() => onCheckUpdate?.()}
+                    aria-label={
+                      isChecking
+                        ? '正在检查更新'
+                        : checkStatus === 'up-to-date'
+                          ? `当前版本 v${appVersion} 已是最新版本`
+                          : checkStatus === 'error'
+                            ? '检查更新失败，点击重试'
+                            : `当前版本 v${appVersion}，点击检查更新`
+                    }
+                    className="inline-flex items-center px-1.5 py-1 rounded-md font-mono text-[11.5px] text-neutral-400 dark:text-neutral-500 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-white/[0.06] transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  >
+                    <span className={isChecking ? 'animate-pulse' : ''}>
+                      {isChecking
+                        ? '检查中…'
+                        : checkStatus === 'up-to-date'
+                          ? '已是最新'
+                          : checkStatus === 'error'
+                            ? '检查失败'
+                            : `v${appVersion}`}
+                    </span>
+                  </button>
+                  <Tooltip.Content placement="top" offset={8} showArrow>
+                    <Tooltip.Arrow />
+                    {isChecking
+                      ? '正在检查更新…'
+                      : checkStatus === 'up-to-date'
+                        ? `当前 v${appVersion} 已是最新版本`
+                        : checkStatus === 'error'
+                          ? '检查更新失败，点击重试'
+                          : `当前版本 v${appVersion}，点击检查更新`}
+                  </Tooltip.Content>
+                </Tooltip.Root>
               ))}
           </div>
 

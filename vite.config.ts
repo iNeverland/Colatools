@@ -44,7 +44,9 @@ react(),
       watch: {
         ignored: [
           '**/.figma/**',
-],
+          '**/prism-target/**',
+          '**/src-tauri/**',
+        ],
       },
     },
     preview: {
