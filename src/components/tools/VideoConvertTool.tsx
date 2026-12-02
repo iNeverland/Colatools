@@ -77,6 +77,8 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
     setCustomPathInput,
     ffmpegStatus,
     isCheckingFfmpeg,
+    isInstallingFfmpeg,
+    ffmpegInstallFailed,
     saveAndCheckPath,
   } = useLocalFfmpeg()
 
@@ -105,10 +107,10 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
   }, [])
 
   useEffect(() => {
-    if (ffmpegStatus && !ffmpegStatus.available) {
+    if (ffmpegInstallFailed && ffmpegStatus && !ffmpegStatus.available) {
       setShowFfmpegPanel(true)
     }
-  }, [ffmpegStatus])
+  }, [ffmpegInstallFailed, ffmpegStatus])
 
   useEffect(() => {
     return () => {
@@ -137,11 +139,11 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
         { targetFormat, fastRemux },
         canAutoStart
       )
-      if (!canAutoStart) {
+      if (!canAutoStart && ffmpegInstallFailed) {
         setShowFfmpegPanel(true)
       }
     },
-    [targetFormat, fastRemux]
+    [targetFormat, fastRemux, ffmpegInstallFailed]
   )
 
   const handleTargetFormatChange = (nextFormat: VideoConvertFormat) => {
@@ -435,7 +437,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
             <Button
               size="sm"
               variant={
-                isCheckingFfmpeg
+                isCheckingFfmpeg || isInstallingFfmpeg
                   ? 'outline'
                   : ffmpegStatus?.available
                     ? showFfmpegPanel
@@ -445,22 +447,24 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
               }
               onPress={() => setShowFfmpegPanel((v) => !v)}
               className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
-                !isCheckingFfmpeg && !ffmpegStatus?.available
+                !isCheckingFfmpeg && !isInstallingFfmpeg && !ffmpegStatus?.available
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
                   : ''
               }`}
             >
-              {isCheckingFfmpeg ? (
+              {isCheckingFfmpeg || isInstallingFfmpeg ? (
                 <Spinner size="sm" color="current" />
               ) : (
                 <Terminal className="w-3.5 h-3.5" />
               )}
               <span>
-                {isCheckingFfmpeg
-                  ? '检测中…'
-                  : ffmpegStatus?.available
-                    ? 'FFmpeg 就绪'
-                    : '未配置 FFmpeg'}
+                {isInstallingFfmpeg
+                  ? '正在安装 FFmpeg…'
+                  : isCheckingFfmpeg
+                    ? '检测中…'
+                    : ffmpegStatus?.available
+                      ? 'FFmpeg 就绪'
+                      : '未配置 FFmpeg'}
               </span>
             </Button>
 

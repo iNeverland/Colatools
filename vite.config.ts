@@ -916,6 +916,133 @@ function localVideoDevProxy(): Plugin {
           return
         }
 
+        if (pathname === '/__api/video/install' && req.method === 'POST') {
+          res.setHeader('Content-Type', 'application/json')
+          const alreadyFound = findBinary('ffmpeg')
+          if (alreadyFound) {
+            const probeFound = findBinary('ffprobe')
+            const versionMatch = alreadyFound.versionLine.match(/^ffmpeg version (\S+)/)
+            res.end(
+              JSON.stringify({
+                available: true,
+                ffmpegPath: alreadyFound.bin,
+                ffprobePath: probeFound?.bin || null,
+                version: versionMatch?.[1] || alreadyFound.versionLine,
+                error: null,
+              })
+            )
+            return
+          }
+
+          const runInstall = (): Promise<string | null> =>
+            new Promise((resolve) => {
+              const isMac = process.platform === 'darwin'
+              const isWin = process.platform === 'win32'
+              if (!isMac && !isWin) {
+                resolve('当前系统不支持自动安装 FFmpeg，请手动安装或指定路径')
+                return
+              }
+
+              const cmd = isMac
+                ? ['/opt/homebrew/bin/brew', '/usr/local/bin/brew', 'brew'].find((p) => {
+                    if (p.startsWith('/') && !fs.existsSync(p)) return false
+                    try {
+                      execFileSync(p, ['--version'], { stdio: 'ignore' })
+                      return true
+                    } catch {
+                      return false
+                    }
+                  })
+                : 'winget.exe'
+
+              if (!cmd) {
+                resolve('未检测到 Homebrew，无法自动安装 FFmpeg')
+                return
+              }
+
+              const args = isMac
+                ? ['install', 'ffmpeg']
+                : [
+                    'install',
+                    '--id',
+                    'Gyan.FFmpeg',
+                    '-e',
+                    '--accept-package-agreements',
+                    '--accept-source-agreements',
+                    '--silent',
+                  ]
+
+              const child = spawn(cmd, args, {
+                stdio: ['ignore', 'ignore', 'pipe'],
+                windowsHide: true,
+                env: isMac
+                  ? {
+                      ...process.env,
+                      HOMEBREW_NO_AUTO_UPDATE: '1',
+                      NONINTERACTIVE: '1',
+                      PATH: `/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
+                    }
+                  : process.env,
+              })
+
+              let stderr = ''
+              child.stderr?.on('data', (chunk) => {
+                stderr += String(chunk)
+              })
+              child.on('error', (err) => {
+                resolve(`自动安装 FFmpeg 失败: ${err.message}`)
+              })
+              child.on('close', (code) => {
+                if (code === 0) {
+                  resolve(null)
+                } else {
+                  const lastLine = stderr.trim().split('\n').pop() || `退出码 ${code}`
+                  resolve(`自动安装 FFmpeg 失败: ${lastLine}`)
+                }
+              })
+            })
+
+          const installError = await runInstall()
+          if (installError) {
+            res.end(
+              JSON.stringify({
+                available: false,
+                ffmpegPath: null,
+                ffprobePath: null,
+                version: null,
+                error: installError,
+              })
+            )
+            return
+          }
+
+          const foundAfter = findBinary('ffmpeg')
+          const probeAfter = findBinary('ffprobe')
+          if (!foundAfter) {
+            res.end(
+              JSON.stringify({
+                available: false,
+                ffmpegPath: null,
+                ffprobePath: null,
+                version: null,
+                error: 'FFmpeg 安装完成但未在系统路径中检测到',
+              })
+            )
+            return
+          }
+          const versionMatch = foundAfter.versionLine.match(/^ffmpeg version (\S+)/)
+          res.end(
+            JSON.stringify({
+              available: true,
+              ffmpegPath: foundAfter.bin,
+              ffprobePath: probeAfter?.bin || null,
+              version: versionMatch?.[1] || foundAfter.versionLine,
+              error: null,
+            })
+          )
+          return
+        }
+
         if (pathname === '/__api/video/upload' && req.method === 'POST') {
           try {
             fs.mkdirSync(tempRoot, { recursive: true })

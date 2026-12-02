@@ -69,6 +69,8 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
     setCustomPathInput,
     ffmpegStatus,
     isCheckingFfmpeg,
+    isInstallingFfmpeg,
+    ffmpegInstallFailed,
     saveAndCheckPath,
   } = useLocalFfmpeg()
 
@@ -97,10 +99,10 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
   }, [])
 
   useEffect(() => {
-    if (ffmpegStatus && !ffmpegStatus.available) {
+    if (ffmpegInstallFailed && ffmpegStatus && !ffmpegStatus.available) {
       setShowFfmpegPanel(true)
     }
-  }, [ffmpegStatus])
+  }, [ffmpegInstallFailed, ffmpegStatus])
 
   useEffect(() => {
     return () => {
@@ -125,11 +127,11 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
     (rawFiles: FileList | File[]) => {
       const canAutoStart = ffmpegAvailableRef.current
       videoTaskStore.enqueueFiles(rawFiles, { preset, stripAudio }, canAutoStart)
-      if (!canAutoStart) {
+      if (!canAutoStart && ffmpegInstallFailed) {
         setShowFfmpegPanel(true)
       }
     },
-    [preset, stripAudio]
+    [preset, stripAudio, ffmpegInstallFailed]
   )
 
   const handlePresetChange = (nextPreset: VideoCompressPreset) => {
@@ -419,7 +421,7 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
             <Button
               size="sm"
               variant={
-                isCheckingFfmpeg
+                isCheckingFfmpeg || isInstallingFfmpeg
                   ? 'outline'
                   : ffmpegStatus?.available
                     ? showFfmpegPanel
@@ -429,22 +431,24 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
               }
               onPress={() => setShowFfmpegPanel((v) => !v)}
               className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
-                !isCheckingFfmpeg && !ffmpegStatus?.available
+                !isCheckingFfmpeg && !isInstallingFfmpeg && !ffmpegStatus?.available
                   ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
                   : ''
               }`}
             >
-              {isCheckingFfmpeg ? (
+              {isCheckingFfmpeg || isInstallingFfmpeg ? (
                 <Spinner size="sm" color="current" />
               ) : (
                 <Terminal className="w-3.5 h-3.5" />
               )}
               <span>
-                {isCheckingFfmpeg
-                  ? '检测中…'
-                  : ffmpegStatus?.available
-                    ? 'FFmpeg 就绪'
-                    : '未配置 FFmpeg'}
+                {isInstallingFfmpeg
+                  ? '正在安装 FFmpeg…'
+                  : isCheckingFfmpeg
+                    ? '检测中…'
+                    : ffmpegStatus?.available
+                      ? 'FFmpeg 就绪'
+                      : '未配置 FFmpeg'}
               </span>
             </Button>
 

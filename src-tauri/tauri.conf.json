@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "棱镜工具集",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "identifier": "com.prismtools.app",
   "build": {
     "frontendDist": "../dist",
@@ -30,7 +30,6 @@
   },
   "bundle": {
     "active": true,
-    "createUpdaterArtifacts": true,
     "targets": "all",
     "icon": [
       "icons/32x32.png",
@@ -39,22 +38,8 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "windows": {
-      "nsis": {
-        "languages": ["SimpChinese", "English"]
-      }
-    },
     "android": {
       "debugApplicationIdSuffix": ".debug"
-    }
-  },
-  "plugins": {
-    "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDJBRTc1RjhDNEM0Q0JBMUYKUldRZnVreE1qRi9uS2gyUUpjbmc0S2NhaVl2cFZ3eFFkNitzb2tCU0oxemxLdXBLY2wrZk1CUk4K",
-      "endpoints": [
-        "https://prismtools-update.m3315409228.workers.dev/latest.json",
-        "https://github.com/iNeverland/Prismtools/releases/latest/download/latest.json"
-      ]
     }
   }
 }

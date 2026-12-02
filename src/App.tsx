@@ -19,6 +19,7 @@ import { ImageCompressTool } from './components/tools/ImageCompressTool'
 import { ImageConvertTool } from './components/tools/ImageConvertTool'
 import { VideoCompressTool } from './components/tools/VideoCompressTool'
 import { VideoConvertTool } from './components/tools/VideoConvertTool'
+import { initFfmpegOnStartup } from './utils/videoCompress'
 import { LifeTimerTool } from './components/tools/LifeTimerTool'
 import { SignatureGeneratorTool } from './components/tools/SignatureGeneratorTool'
 import { useAppUpdater } from './utils/updater'
@@ -167,6 +168,10 @@ export default function App() {
   const cleanupDragRef = useRef<(() => void) | null>(null)
 
   useEffect(() => () => cleanupDragRef.current?.(), [])
+
+  useEffect(() => {
+    void initFfmpegOnStartup()
+  }, [])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')

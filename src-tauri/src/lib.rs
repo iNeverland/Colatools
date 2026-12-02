@@ -454,6 +454,7 @@ pub fn run() {
       fetch_network_beijing_time,
       fetch_china_holidays,
       video::video_check_ffmpeg,
+      video::video_install_ffmpeg,
       video::video_upload_init,
       video::video_upload_chunk,
       video::video_compress_start,

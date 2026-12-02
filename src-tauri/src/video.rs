@@ -139,6 +139,26 @@ fn candidate_binaries(bin_name: &str, custom_ffmpeg_path: Option<&str>) -> Vec<P
   {
     let exe_name = format!("{bin_name}.exe");
     list.push(PathBuf::from(&exe_name));
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+      let base = PathBuf::from(local_app_data);
+      list.push(base.join("Microsoft").join("WinGet").join("Links").join(&exe_name));
+      let packages_dir = base.join("Microsoft").join("WinGet").join("Packages");
+      if let Ok(entries) = fs::read_dir(&packages_dir) {
+        for entry in entries.flatten() {
+          let pkg_name = entry.file_name();
+          if pkg_name.to_string_lossy().starts_with("Gyan.FFmpeg") {
+            if let Ok(sub_entries) = fs::read_dir(entry.path()) {
+              for sub in sub_entries.flatten() {
+                let candidate = sub.path().join("bin").join(&exe_name);
+                if candidate.exists() {
+                  list.push(candidate);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
     list.push(PathBuf::from(format!(r"C:\ffmpeg\bin\{exe_name}")));
     list.push(PathBuf::from(format!(r"C:\Program Files\ffmpeg\bin\{exe_name}")));
   }
@@ -491,31 +511,156 @@ fn run_ffmpeg_with_progress(
   })
 }
 
+fn build_ffmpeg_status(custom_ref: Option<&str>, missing_error: &str) -> FfmpegStatus {
+  let Some((ffmpeg_path, raw_version)) = find_working_binary("ffmpeg", custom_ref) else {
+    return FfmpegStatus {
+      available: false,
+      ffmpeg_path: None,
+      ffprobe_path: None,
+      version: None,
+      error: Some(missing_error.to_string()),
+    };
+  };
+
+  let ffprobe_path = find_working_binary("ffprobe", custom_ref).map(|(p, _)| p);
+  FfmpegStatus {
+    available: true,
+    ffmpeg_path: Some(ffmpeg_path.to_string_lossy().to_string()),
+    ffprobe_path: ffprobe_path.map(|p| p.to_string_lossy().to_string()),
+    version: Some(parse_ffmpeg_version(&raw_version)),
+    error: None,
+  }
+}
+
 #[tauri::command]
 pub async fn video_check_ffmpeg(custom_path: Option<String>) -> Result<FfmpegStatus, String> {
   tauri::async_runtime::spawn_blocking(move || {
-    let custom_ref = custom_path.as_deref();
-    let Some((ffmpeg_path, raw_version)) = find_working_binary("ffmpeg", custom_ref) else {
-      return FfmpegStatus {
+    build_ffmpeg_status(
+      custom_path.as_deref(),
+      "未在系统路径中找到可用的 FFmpeg 可执行文件",
+    )
+  })
+  .await
+  .map_err(|e| format!("检测 FFmpeg 失败: {e}"))
+}
+
+#[cfg(target_os = "macos")]
+fn run_silent_ffmpeg_install() -> Result<(), String> {
+  let brew_candidates = [
+    PathBuf::from("/opt/homebrew/bin/brew"),
+    PathBuf::from("/usr/local/bin/brew"),
+    PathBuf::from("brew"),
+  ];
+  let brew_path = brew_candidates
+    .into_iter()
+    .find(|p| {
+      if p.is_absolute() && !p.exists() {
+        return false;
+      }
+      new_command(p).arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
+    })
+    .ok_or_else(|| "未检测到 Homebrew，无法自动安装 FFmpeg".to_string())?;
+
+  let current_path = std::env::var("PATH").unwrap_or_default();
+  let merged_path = if current_path.is_empty() {
+    "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin".to_string()
+  } else {
+    format!("/opt/homebrew/bin:/usr/local/bin:{current_path}")
+  };
+
+  let output = new_command(&brew_path)
+    .args(["install", "ffmpeg"])
+    .env("PATH", merged_path)
+    .env("HOMEBREW_NO_AUTO_UPDATE", "1")
+    .env("NONINTERACTIVE", "1")
+    .stdin(Stdio::null())
+    .output()
+    .map_err(|e| format!("执行 Homebrew 安装失败: {e}"))?;
+
+  if !output.status.success() {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let detail = stderr.lines().last().unwrap_or("Homebrew 安装失败").trim();
+    return Err(format!("自动安装 FFmpeg 失败: {detail}"));
+  }
+  Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn run_silent_ffmpeg_install() -> Result<(), String> {
+  let mut candidates = vec![PathBuf::from("winget.exe")];
+  if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+    candidates.push(
+      PathBuf::from(local_app_data)
+        .join("Microsoft")
+        .join("WindowsApps")
+        .join("winget.exe"),
+    );
+  }
+
+  let winget_path = candidates
+    .into_iter()
+    .find(|p| {
+      if p.is_absolute() && !p.exists() {
+        return false;
+      }
+      new_command(p).arg("--version").output().map(|o| o.status.success()).unwrap_or(false)
+    })
+    .ok_or_else(|| "未检测到 winget，无法自动安装 FFmpeg".to_string())?;
+
+  let output = new_command(&winget_path)
+    .args([
+      "install",
+      "--id",
+      "Gyan.FFmpeg",
+      "-e",
+      "--accept-package-agreements",
+      "--accept-source-agreements",
+      "--silent",
+    ])
+    .stdin(Stdio::null())
+    .output()
+    .map_err(|e| format!("执行 winget 安装失败: {e}"))?;
+
+  if !output.status.success() {
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let detail = stderr
+      .lines()
+      .chain(stdout.lines())
+      .rev()
+      .find(|l| !l.trim().is_empty())
+      .unwrap_or("winget 安装失败")
+      .trim();
+    return Err(format!("自动安装 FFmpeg 失败: {detail}"));
+  }
+  Ok(())
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn run_silent_ffmpeg_install() -> Result<(), String> {
+  Err("当前系统不支持自动安装 FFmpeg，请手动安装或指定路径".to_string())
+}
+
+#[tauri::command]
+pub async fn video_install_ffmpeg() -> Result<FfmpegStatus, String> {
+  tauri::async_runtime::spawn_blocking(move || {
+    if find_working_binary("ffmpeg", None).is_some() {
+      return build_ffmpeg_status(None, "");
+    }
+
+    match run_silent_ffmpeg_install() {
+      Ok(()) => build_ffmpeg_status(None, "FFmpeg 安装完成但未在系统路径中检测到"),
+      Err(err_msg) => FfmpegStatus {
         available: false,
         ffmpeg_path: None,
         ffprobe_path: None,
         version: None,
-        error: Some("未在系统路径中找到可用的 FFmpeg 可执行文件".to_string()),
-      };
-    };
-
-    let ffprobe_path = find_working_binary("ffprobe", custom_ref).map(|(p, _)| p);
-    FfmpegStatus {
-      available: true,
-      ffmpeg_path: Some(ffmpeg_path.to_string_lossy().to_string()),
-      ffprobe_path: ffprobe_path.map(|p| p.to_string_lossy().to_string()),
-      version: Some(parse_ffmpeg_version(&raw_version)),
-      error: None,
+        error: Some(err_msg),
+      },
     }
   })
   .await
-  .map_err(|e| format!("检测 FFmpeg 失败: {e}"))
+  .map_err(|e| format!("自动安装 FFmpeg 失败: {e}"))
 }
 
 #[tauri::command]

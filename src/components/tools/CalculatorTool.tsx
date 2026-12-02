@@ -299,6 +299,44 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
     setExpression('')
   }, [])
 
+  const handleToggleSign = useCallback(() => {
+    setErrorMsg(null)
+    setExpression((prev) => {
+      const trimmed = prev.trimEnd()
+      if (!trimmed) return '−'
+      if (trimmed === '−' || trimmed === '-') return ''
+
+      const wrappedMatch = trimmed.match(/\([−-](\d+(?:\.\d*)?)\)$/)
+      if (wrappedMatch) {
+        return trimmed.slice(0, -wrappedMatch[0].length) + wrappedMatch[1]
+      }
+
+      const openParenNegMatch = trimmed.match(/\([−-](\d+(?:\.\d*)?)$/)
+      if (openParenNegMatch) {
+        return trimmed.slice(0, -openParenNegMatch[0].length) + '(' + openParenNegMatch[1]
+      }
+
+      const leadingNegMatch = trimmed.match(/^[−-](\d+(?:\.\d*)?)$/)
+      if (leadingNegMatch) {
+        return leadingNegMatch[1]
+      }
+
+      const trailingNumMatch = trimmed.match(/(\d+(?:\.\d*)?)$/)
+      if (trailingNumMatch) {
+        const num = trailingNumMatch[1]
+        const prefix = trimmed.slice(0, -num.length)
+        if (!prefix) return `−${num}`
+        if (prefix.endsWith('(')) return `${prefix}−${num}`
+        return `${prefix}(−${num})`
+      }
+
+      if (trimmed.endsWith('(−') || trimmed.endsWith('(-')) {
+        return trimmed.slice(0, -2)
+      }
+      return prev
+    })
+  }, [])
+
   const handleEvaluate = useCallback(() => {
     if (!expression.trim()) return
     try {
@@ -378,6 +416,11 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
   const keyHeightClass = compact
     ? 'flex items-center justify-center min-h-[28px] text-[14px] rounded-lg'
     : 'flex items-center justify-center min-h-[38px] text-[17px] rounded-xl'
+
+  const numBtnClass = `${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`
+  const opBtnClass = `${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`
+  const fnBtnClass = `${keyHeightClass} font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] transition-colors`
+  const eqBtnClass = `${keyHeightClass} font-mono font-bold bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-all`
 
   return (
     <div className="@container h-full min-h-0">
@@ -605,137 +648,104 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           }`}
         >
           {/* Row 1 */}
-          <button
-            type="button"
-            onClick={handleClear}
-            title="清空"
-            className={`${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`}
-          >
-            C
-          </button>
-          <button
-            type="button"
-            onClick={() => insertToken('(')}
-            className={`${keyHeightClass} font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] transition-colors`}
-          >
-            (
-          </button>
-          <button
-            type="button"
-            onClick={() => insertToken(')')}
-            className={`${keyHeightClass} font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] transition-colors`}
-          >
-            )
-          </button>
-          <button
-            type="button"
-            onClick={() => insertToken('÷')}
-            className={`${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`}
-          >
+          {scientificOpen ? (
+            <>
+              <button type="button" onClick={handleClear} title="清空" className={opBtnClass}>
+                C
+              </button>
+              <button type="button" onClick={() => insertToken('(')} className={fnBtnClass}>
+                (
+              </button>
+              <button type="button" onClick={() => insertToken(')')} className={fnBtnClass}>
+                )
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={handleBackspace} title="退格" className={opBtnClass}>
+                <Delete className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={handleClear} title="清空" className={opBtnClass}>
+                AC
+              </button>
+              <button type="button" onClick={() => insertToken('%')} className={opBtnClass}>
+                %
+              </button>
+            </>
+          )}
+          <button type="button" onClick={() => insertToken('÷')} className={opBtnClass}>
             ÷
           </button>
 
-          {/* Row 2 */}
-          {['7', '8', '9'].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`}
-            >
-              {n}
-            </button>
+          {/* Row 2 - 4 */}
+          {(
+            [
+              { nums: ['7', '8', '9'], op: '×' },
+              { nums: ['4', '5', '6'], op: '−' },
+              { nums: ['1', '2', '3'], op: '+' },
+            ] as const
+          ).map((row) => (
+            <React.Fragment key={row.op}>
+              {row.nums.map((n) => (
+                <button key={n} type="button" onClick={() => insertToken(n)} className={numBtnClass}>
+                  {n}
+                </button>
+              ))}
+              <button type="button" onClick={() => insertToken(row.op)} className={opBtnClass}>
+                {row.op}
+              </button>
+            </React.Fragment>
           ))}
-          <button
-            type="button"
-            onClick={() => insertToken('×')}
-            className={`${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`}
-          >
-            ×
-          </button>
-
-          {/* Row 3 */}
-          {['4', '5', '6'].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => insertToken('−')}
-            className={`${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`}
-          >
-            −
-          </button>
-
-          {/* Row 4 */}
-          {['1', '2', '3'].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onClick={() => insertToken(n)}
-              className={`${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => insertToken('+')}
-            className={`${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`}
-          >
-            +
-          </button>
 
           {/* Row 5 */}
-          <button
-            type="button"
-            onClick={() => insertToken('%')}
-            className={`${keyHeightClass} font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] transition-colors`}
-          >
-            %
-          </button>
-          <button
-            type="button"
-            onClick={() => insertToken('0')}
-            className={`${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`}
-          >
+          {scientificOpen ? (
+            <button type="button" onClick={() => insertToken('%')} className={fnBtnClass}>
+              %
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleToggleSign}
+              title="正负号"
+              className={numBtnClass}
+            >
+              +/−
+            </button>
+          )}
+          <button type="button" onClick={() => insertToken('0')} className={numBtnClass}>
             0
           </button>
-          <button
-            type="button"
-            onClick={() => insertToken('.')}
-            className={`${keyHeightClass} font-mono font-semibold bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors`}
-          >
+          <button type="button" onClick={() => insertToken('.')} className={numBtnClass}>
             .
           </button>
-          <div className={`grid grid-cols-2 min-h-0 ${compact ? 'gap-1' : 'gap-1.5'}`}>
-            <button
-              type="button"
-              onClick={handleBackspace}
-              title="退格"
-              className={`${
-                compact ? 'rounded-lg min-h-[28px]' : 'rounded-xl min-h-[38px]'
-              } flex items-center justify-center bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 hover:text-neutral-950 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] dark:hover:text-white transition-colors`}
-            >
-              <Delete className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleEvaluate}
-              title="等于"
-              className={`${
-                compact ? 'rounded-lg min-h-[28px] text-[15px]' : 'rounded-xl min-h-[38px] text-[18px]'
-              } flex items-center justify-center font-mono font-bold bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-all`}
-            >
+          {scientificOpen ? (
+            <div className={`grid grid-cols-2 min-h-0 ${compact ? 'gap-1' : 'gap-1.5'}`}>
+              <button
+                type="button"
+                onClick={handleBackspace}
+                title="退格"
+                className={`${
+                  compact ? 'rounded-lg min-h-[28px]' : 'rounded-xl min-h-[38px]'
+                } flex items-center justify-center bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 hover:text-neutral-950 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] dark:hover:text-white transition-colors`}
+              >
+                <Delete className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleEvaluate}
+                title="等于"
+                className={`${
+                  compact ? 'rounded-lg min-h-[28px] text-[15px]' : 'rounded-xl min-h-[38px] text-[18px]'
+                } flex items-center justify-center font-mono font-bold bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-all`}
+              >
+                =
+              </button>
+            </div>
+          ) : (
+            <button type="button" onClick={handleEvaluate} title="等于" className={eqBtnClass}>
               =
             </button>
-          </div>
+          )}
         </div>
         </div>
 

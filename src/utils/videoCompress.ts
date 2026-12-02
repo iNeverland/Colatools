@@ -126,6 +126,7 @@ const STORAGE_STRIP_AUDIO = 'prism-tools-video-strip-audio'
 const STORAGE_FFMPEG_PATH = 'prism-tools-video-ffmpeg-path'
 const STORAGE_CONVERT_FORMAT = 'prism-tools-video-convert-format'
 const STORAGE_FAST_REMUX = 'prism-tools-video-fast-remux'
+const STORAGE_FFMPEG_AUTO_INSTALL_ATTEMPTED = 'prism-tools-ffmpeg-auto-install-attempted'
 const FFMPEG_SYNC_EVENT = 'prism-tools-ffmpeg-sync'
 
 export function getStoredVideoPreset(): VideoCompressPreset {
@@ -292,7 +293,90 @@ export async function checkLocalFfmpeg(customPath?: string): Promise<FfmpegStatu
   return (await resp.json()) as FfmpegStatus
 }
 
+export async function installLocalFfmpeg(): Promise<FfmpegStatus> {
+  if (isTauri()) {
+    return invoke<FfmpegStatus>('video_install_ffmpeg')
+  }
+
+  const resp = await fetch('/__api/video/install', { method: 'POST' })
+  if (!resp.ok) {
+    throw new Error('自动安装 FFmpeg 失败')
+  }
+  return (await resp.json()) as FfmpegStatus
+}
+
 let cachedFfmpegStatus: FfmpegStatus | null = null
+let isInstallingFfmpegState = false
+let ffmpegInstallFailedState = false
+let startupInitPromise: Promise<void> | null = null
+
+function notifyFfmpegSync(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FFMPEG_SYNC_EVENT))
+  }
+}
+
+function hasAttemptedAutoInstall(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_FFMPEG_AUTO_INSTALL_ATTEMPTED) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markAutoInstallAttempted(): void {
+  try {
+    localStorage.setItem(STORAGE_FFMPEG_AUTO_INSTALL_ATTEMPTED, '1')
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function initFfmpegOnStartup(): Promise<void> {
+  if (startupInitPromise) return startupInitPromise
+
+  startupInitPromise = (async () => {
+    try {
+      const checkRes = await checkLocalFfmpeg(getStoredCustomFfmpegPath())
+      if (checkRes.available) {
+        cachedFfmpegStatus = checkRes
+        ffmpegInstallFailedState = false
+        notifyFfmpegSync()
+        return
+      }
+
+      if (hasAttemptedAutoInstall()) {
+        cachedFfmpegStatus = checkRes
+        ffmpegInstallFailedState = true
+        notifyFfmpegSync()
+        return
+      }
+
+      markAutoInstallAttempted()
+      isInstallingFfmpegState = true
+      ffmpegInstallFailedState = false
+      notifyFfmpegSync()
+
+      const installRes = await installLocalFfmpeg()
+      cachedFfmpegStatus = installRes
+      ffmpegInstallFailedState = !installRes.available
+    } catch (err) {
+      cachedFfmpegStatus = {
+        available: false,
+        ffmpegPath: null,
+        ffprobePath: null,
+        version: null,
+        error: err instanceof Error ? err.message : '自动安装 FFmpeg 失败',
+      }
+      ffmpegInstallFailedState = true
+    } finally {
+      isInstallingFfmpegState = false
+      notifyFfmpegSync()
+    }
+  })()
+
+  return startupInitPromise
+}
 
 export function useLocalFfmpeg() {
   const [customPathInput, setCustomPathInput] = useState<string>(() =>
@@ -302,7 +386,13 @@ export function useLocalFfmpeg() {
     () => cachedFfmpegStatus
   )
   const [isCheckingFfmpeg, setIsCheckingFfmpeg] = useState<boolean>(
-    () => cachedFfmpegStatus === null
+    () => cachedFfmpegStatus === null && !isInstallingFfmpegState
+  )
+  const [isInstallingFfmpeg, setIsInstallingFfmpeg] = useState<boolean>(
+    () => isInstallingFfmpegState
+  )
+  const [ffmpegInstallFailed, setFfmpegInstallFailed] = useState<boolean>(
+    () => ffmpegInstallFailedState
   )
 
   const runCheck = useCallback(async (pathToCheck?: string): Promise<FfmpegStatus> => {
@@ -310,10 +400,12 @@ export function useLocalFfmpeg() {
     try {
       const res = await checkLocalFfmpeg(pathToCheck)
       cachedFfmpegStatus = res
-      setFfmpegStatus(res)
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent(FFMPEG_SYNC_EVENT))
+      if (res.available) {
+        ffmpegInstallFailedState = false
       }
+      setFfmpegStatus(res)
+      setFfmpegInstallFailed(ffmpegInstallFailedState)
+      notifyFfmpegSync()
       return res
     } catch (err) {
       const fallback: FfmpegStatus = {
@@ -332,16 +424,21 @@ export function useLocalFfmpeg() {
   }, [])
 
   useEffect(() => {
-    if (!cachedFfmpegStatus) {
-      void runCheck(getStoredCustomFfmpegPath())
+    if (!cachedFfmpegStatus && !startupInitPromise) {
+      void initFfmpegOnStartup()
     }
     const onSync = () => {
       setCustomPathInput(getStoredCustomFfmpegPath())
       setFfmpegStatus(cachedFfmpegStatus)
+      setIsInstallingFfmpeg(isInstallingFfmpegState)
+      setFfmpegInstallFailed(ffmpegInstallFailedState)
+      if (cachedFfmpegStatus !== null || isInstallingFfmpegState) {
+        setIsCheckingFfmpeg(false)
+      }
     }
     window.addEventListener(FFMPEG_SYNC_EVENT, onSync)
     return () => window.removeEventListener(FFMPEG_SYNC_EVENT, onSync)
-  }, [runCheck])
+  }, [])
 
   const saveAndCheckPath = useCallback(
     async (rawPath: string) => {
@@ -356,6 +453,8 @@ export function useLocalFfmpeg() {
     setCustomPathInput,
     ffmpegStatus,
     isCheckingFfmpeg,
+    isInstallingFfmpeg,
+    ffmpegInstallFailed,
     runCheck,
     saveAndCheckPath,
   }

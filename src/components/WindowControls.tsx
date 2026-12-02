@@ -86,17 +86,17 @@ export const MacTrafficLights: React.FC<{ className?: string }> = ({ className =
         className="w-3 h-3 rounded-full bg-[#FF5F57] ring-1 ring-black/15 dark:ring-white/10 flex items-center justify-center text-[#4D0000] hover:brightness-95 active:brightness-90 transition-all"
       >
         <svg
-          width="6"
-          height="6"
-          viewBox="0 0 6 6"
+          width="8"
+          height="8"
+          viewBox="0 0 8 8"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.25"
+          strokeWidth="1.65"
           strokeLinecap="round"
           className="opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           aria-hidden="true"
         >
-          <path d="M1.2 1.2L4.8 4.8M4.8 1.2L1.2 4.8" />
+          <path d="M1.7 1.7L6.3 6.3M6.3 1.7L1.7 6.3" />
         </svg>
       </button>
 
@@ -108,17 +108,17 @@ export const MacTrafficLights: React.FC<{ className?: string }> = ({ className =
         className="w-3 h-3 rounded-full bg-[#FEBC2E] ring-1 ring-black/15 dark:ring-white/10 flex items-center justify-center text-[#995700] hover:brightness-95 active:brightness-90 transition-all"
       >
         <svg
-          width="6"
-          height="6"
-          viewBox="0 0 6 6"
+          width="8"
+          height="8"
+          viewBox="0 0 8 8"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.25"
+          strokeWidth="1.75"
           strokeLinecap="round"
           className="opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           aria-hidden="true"
         >
-          <path d="M1 3H5" />
+          <path d="M1.5 4H6.5" />
         </svg>
       </button>
 
@@ -130,17 +130,20 @@ export const MacTrafficLights: React.FC<{ className?: string }> = ({ className =
         className="w-3 h-3 rounded-full bg-[#28C840] ring-1 ring-black/15 dark:ring-white/10 flex items-center justify-center text-[#006500] hover:brightness-95 active:brightness-90 transition-all"
       >
         <svg
-          width="6"
-          height="6"
-          viewBox="0 0 6 6"
+          width="8"
+          height="8"
+          viewBox="0 0 8 8"
           fill="currentColor"
+          stroke="currentColor"
+          strokeWidth="0.6"
+          strokeLinejoin="round"
           className="opacity-0 group-hover/traffic:opacity-100 transition-opacity"
           aria-hidden="true"
         >
           {isMaximized ? (
-            <path d="M1.2 3.2L2.8 4.8H1.2V3.2ZM4.8 2.8L3.2 1.2H4.8V2.8Z" />
+            <path d="M1.6 4.4L3.6 6.4H1.6V4.4ZM6.4 3.6L4.4 1.6H6.4V3.6Z" />
           ) : (
-            <path d="M1.2 1.2H3.6L1.2 3.6V1.2ZM4.8 4.8H2.4L4.8 2.4V4.8Z" />
+            <path d="M1.6 1.6H4.7L1.6 4.7V1.6ZM6.4 6.4H3.3L6.4 3.3V6.4Z" />
           )}
         </svg>
       </button>

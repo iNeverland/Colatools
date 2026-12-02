@@ -73,7 +73,8 @@ export const FfmpegConfigBar: React.FC<FfmpegConfigBarProps> = ({
           </Chip>
         ) : (
           <span className="text-amber-700 dark:text-amber-300">
-            未找到 FFmpeg · macOS:{' '}
+            {ffmpegStatus?.error ? `${ffmpegStatus.error} · ` : '未找到 FFmpeg · '}
+            macOS:{' '}
             <code className="px-1 py-0.5 rounded bg-black/5 dark:bg-white/10 font-mono">
               brew install ffmpeg
             </code>{' '}
