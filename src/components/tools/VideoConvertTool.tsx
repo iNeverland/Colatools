@@ -337,7 +337,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
             ? 'bg-transparent border-0 shadow-none rounded-none'
-            : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
+            : 'rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
         <input
@@ -357,7 +357,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
 
         {/* Top Action Bar */}
         <div
-          className={`shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex flex-wrap items-center justify-between gap-2 ${
+          className={`shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex flex-wrap items-center justify-between gap-2 ${
             compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
@@ -381,16 +381,16 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
             >
               <Tabs.List
                 aria-label="目标格式"
-                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.08]"
+                className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-[var(--ui-surface-selected)]/65 border border-[var(--ui-border-subtle)]/90 dark:bg-white/[0.04] dark:border-white/[0.08]"
               >
                 {VIDEO_CONVERT_OPTIONS.map((opt) => (
                   <Tabs.Tab
                     key={opt.id}
                     id={opt.id}
-                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-6 px-2 rounded-md text-[11px] font-mono font-medium text-neutral-500 hover:text-neutral-950 data-[selected=true]:text-white dark:text-neutral-400 dark:hover:text-white dark:data-[selected=true]:text-neutral-950 transition-colors"
+                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-6 px-2 rounded-md text-[11px] font-mono font-medium text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] data-[selected=true]:text-white dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:data-[selected=true]:text-[var(--ui-text-primary)] transition-colors"
                   >
                     <span className="relative z-10">{opt.label}</span>
-                    <Tabs.Indicator className="rounded-md bg-[#0891B2] dark:bg-[#22D3EE]" />
+                    <Tabs.Indicator className="rounded-md bg-[var(--ui-surface-selected)] dark:bg-[var(--ui-surface-selected)]" />
                   </Tabs.Tab>
                 ))}
               </Tabs.List>
@@ -413,7 +413,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                 size="sm"
                 variant="primary"
                 onPress={handleStartPending}
-                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 shrink-0"
+                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>转换 ({stats.pendingOrErrorCount})</span>
@@ -448,7 +448,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
               onPress={() => setShowFfmpegPanel((v) => !v)}
               className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
                 !isCheckingFfmpeg && !isInstallingFfmpeg && !ffmpegStatus?.available
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                  ? 'bg-[var(--ui-state-bg-warning)] border-[var(--ui-status-warning)]/35 text-[var(--ui-status-warning)] hover:bg-[var(--ui-status-warning)]/15 dark:text-[var(--ui-status-warning)]'
                   : ''
               }`}
             >
@@ -475,7 +475,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                 variant="ghost"
                 onPress={() => videoConvertTaskStore.clearAll()}
                 aria-label="清空"
-                className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
+                className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
@@ -499,7 +499,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
         {noticeMsg && (
           <Alert.Root
             status="warning"
-            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-amber-500/20 px-3.5 py-2"
+            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-[var(--ui-status-warning)]/30 px-3.5 py-2"
           >
             <Alert.Indicator />
             <Alert.Content className="flex-row items-center justify-between gap-2 min-w-0">
@@ -518,20 +518,20 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
 
         {/* Summary Bar */}
         {items.length > 0 && (
-          <div className="shrink-0 px-3.5 py-1.5 border-b border-neutral-200/80 bg-neutral-50/50 dark:border-white/[0.07] dark:bg-[#0D0D10]/60 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-            <div className="flex items-center gap-3 text-neutral-500 dark:text-neutral-400 tabular-nums">
+          <div className="shrink-0 px-3.5 py-1.5 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/50 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)]/60 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-3 text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] tabular-nums">
               <span>
-                <strong className="text-neutral-900 dark:text-white">{stats.doneCount}</strong>/{stats.total} 已完成
+                <strong className="text-[var(--ui-text-primary)] dark:text-white">{stats.doneCount}</strong>/{stats.total} 已完成
               </span>
               {stats.activeCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[#0891B2] dark:text-[#22D3EE]">
+                <span className="inline-flex items-center gap-1 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]">
                   <Loader2 className="w-3 h-3 animate-spin" />
                   处理中 {stats.activeCount}
                 </span>
               )}
             </div>
 
-            <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
+            <span className="text-[11px] text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
               {currentOpt.hint}
             </span>
           </div>
@@ -544,21 +544,21 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`group w-full max-w-sm rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 hover:border-[#0891B2]/55 dark:bg-white/[0.02] dark:border-white/[0.14] dark:hover:border-[#22D3EE]/45 text-center transition-colors ${
+                className={`group w-full max-w-sm rounded-xl border border-dashed border-[var(--ui-border-control)] bg-[var(--ui-background)]/70 hover:border-[var(--ui-action-primary)]/55 dark:bg-white/[0.02] dark:border-white/[0.14] dark:hover:border-[var(--ui-action-primary)]/45 text-center transition-colors ${
                   compact ? 'p-4' : 'p-6'
                 }`}
               >
-                <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20 flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] transition-transform group-hover:scale-105">
+                <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[var(--ui-action-wash)] ring-1 ring-[var(--ui-action-primary)]/20 dark:bg-[var(--ui-action-wash)] dark:ring-[var(--ui-action-primary)]/20 flex items-center justify-center text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] transition-transform group-hover:scale-105">
                   <Repeat className="w-5 h-5" />
                 </div>
                 <p
-                  className={`font-medium text-neutral-900 dark:text-white ${
+                  className={`font-medium text-[var(--ui-text-primary)] dark:text-white ${
                     compact ? 'text-[12.5px]' : 'text-[13.5px]'
                   }`}
                 >
                   拖入或选择视频 / GIF
                 </p>
-                <p className="mt-1 text-[11.5px] text-neutral-500 dark:text-neutral-400 font-mono">
+                <p className="mt-1 text-[11.5px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] font-mono">
                   MP4 · MOV · MKV · WebM · GIF · MP3
                 </p>
               </button>
@@ -584,14 +584,14 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`flex flex-col gap-2 rounded-lg transition-colors hover:bg-neutral-50 dark:hover:bg-white/[0.025] ${
+                    className={`flex flex-col gap-2 rounded-lg transition-colors hover:bg-[var(--ui-background)] dark:hover:bg-white/[0.025] ${
                       compact ? 'px-2 py-2' : 'px-2.5 py-2'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <div
-                          className={`shrink-0 rounded-lg bg-neutral-100 border border-neutral-200/80 dark:bg-white/[0.05] dark:border-white/[0.08] flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] ${
+                          className={`shrink-0 rounded-lg bg-[var(--ui-surface-tinted)] border border-[var(--ui-border-subtle)]/80 dark:bg-white/[0.05] dark:border-white/[0.08] flex items-center justify-center text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] ${
                             compact ? 'w-9 h-9' : 'w-10 h-10'
                           }`}
                         >
@@ -604,24 +604,24 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
 
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                            <span className="text-[12.5px] font-medium text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)] truncate">
                               {isDone ? outputName : item.name}
                             </span>
-                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-neutral-100 text-neutral-600 border border-neutral-200/80 dark:bg-white/[0.05] dark:text-neutral-300 dark:border-white/[0.08]">
+                            <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--ui-surface-tinted)] text-[var(--ui-text-secondary)] border border-[var(--ui-border-subtle)]/80 dark:bg-white/[0.05] dark:text-[var(--ui-text-placeholder)] dark:border-white/[0.08]">
                               {sourceLabel} → {targetOpt.label}
                             </span>
                             {isDone && item.usedRemux && (
-                              <span className="hidden sm:inline shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#0891B2]/10 text-[#0891B2] dark:bg-[#22D3EE]/15 dark:text-[#22D3EE]">
+                              <span className="hidden sm:inline shrink-0 px-1.5 py-0.5 rounded text-[10px] font-medium bg-[var(--ui-action-wash)] text-[var(--ui-action-primary)] dark:bg-[var(--ui-action-wash)] dark:text-[var(--ui-action-primary)]">
                                 秒转
                               </span>
                             )}
                             {isDone && item.width && item.height && item.options.targetFormat !== 'mp3' ? (
-                              <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+                              <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                                 {item.width}×{item.height}
                                 {item.durationSec ? ` · ${formatDuration(item.durationSec)}` : ''}
                               </span>
                             ) : isDone && item.durationSec ? (
-                              <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+                              <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                                 {formatDuration(item.durationSec)}
                               </span>
                             ) : null}
@@ -630,38 +630,38 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                           <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
                             {isDone && item.outputSize !== undefined ? (
                               <>
-                                <span className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
+                                <span className="font-mono text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] tabular-nums">
                                   {formatBytes(item.originalSize)} →{' '}
-                                  <strong className="text-neutral-900 dark:text-neutral-100">
+                                  <strong className="text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)]">
                                     {formatBytes(item.outputSize)}
                                   </strong>
                                 </span>
                                 <span
                                   className={`px-1.5 py-0.5 rounded font-mono font-semibold text-[10.5px] ${
                                     isSmaller
-                                      ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                                      : 'bg-neutral-200/80 text-neutral-700 dark:bg-white/[0.08] dark:text-neutral-300'
+                                      ? 'bg-[var(--ui-state-bg-success)] text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)]'
+                                      : 'bg-[var(--ui-surface-selected)]/80 text-[var(--ui-text-secondary)] dark:bg-white/[0.08] dark:text-[var(--ui-text-placeholder)]'
                                   }`}
                                 >
                                   {formatSizeDeltaPercent(item.originalSize, item.outputSize)}
                                 </span>
                               </>
                             ) : isUploading ? (
-                              <span className="text-[#0891B2] dark:text-[#22D3EE] font-mono">
+                              <span className="text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] font-mono">
                                 缓存 {Math.round(item.progress)}%
                               </span>
                             ) : isConverting ? (
-                              <span className="text-[#0891B2] dark:text-[#22D3EE] font-mono">
+                              <span className="text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] font-mono">
                                 转换 {Math.round(item.progress)}%
                                 {item.speed ? ` · ${item.speed}` : ''}
                               </span>
                             ) : isError ? (
-                              <span className="inline-flex items-center gap-1 text-[#BE123C] dark:text-[#FDA4AF] truncate">
+                              <span className="inline-flex items-center gap-1 text-[var(--ui-status-error)] dark:text-[var(--ui-status-error)] truncate">
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                 <span className="truncate">{item.errorMsg || '失败'}</span>
                               </span>
                             ) : (
-                              <span className="text-neutral-400 dark:text-neutral-500 font-mono">
+                              <span className="text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)] font-mono">
                                 {formatBytes(item.originalSize)} · 待转换
                               </span>
                             )}
@@ -678,7 +678,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                                 onClick={() => handleOpenPreview(item)}
                                 disabled={loadingPreviewId === item.id}
                                 title="预览"
-                                className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors"
+                                className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-placeholder)] dark:hover:text-white dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors"
                               >
                                 {loadingPreviewId === item.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -694,7 +694,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                                 type="button"
                                 onClick={() => handleRevealSaved(item.savedPath!)}
                                 title={item.savedPath}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-white transition-colors"
                               >
                                 <FolderOpen className="w-3.5 h-3.5" />
                                 <span>位置</span>
@@ -705,7 +705,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                                 onClick={() => handleSaveItem(item)}
                                 disabled={savingId === item.id}
                                 title={isTauri() ? '保存到下载' : '下载'}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 disabled:opacity-50 transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
                               >
                                 {savingId === item.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -715,7 +715,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                                 <span>{isTauri() ? '保存' : '下载'}</span>
                               </button>
                             )}
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ml-0.5 hidden md:block" />
+                            <CheckCircle2 className="w-4 h-4 text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] ml-0.5 hidden md:block" />
                           </>
                         )}
 
@@ -724,7 +724,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                             type="button"
                             onClick={() => handleRetryItem(item.id)}
                             title="重试"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
                           >
                             <RefreshCw className="w-3 h-3" />
                             <span>重试</span>
@@ -736,7 +736,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                           onClick={() => videoConvertTaskStore.removeItem(item.id)}
                           title="移除"
                           aria-label={`移除 ${item.name}`}
-                          className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+                          className="p-1.5 rounded-md text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-placeholder)] dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -763,9 +763,9 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
 
           {/* Drag Over Overlay */}
           {isDraggingFile && (
-            <div className="absolute inset-0 z-20 bg-[#0891B2]/8 dark:bg-[#22D3EE]/8 backdrop-blur-[2px] border-2 border-dashed border-[#0891B2] dark:border-[#22D3EE] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
-              <Upload className="w-6 h-6 text-[#0891B2] dark:text-[#22D3EE] mb-1.5" />
-              <p className="text-[13px] font-medium text-neutral-900 dark:text-white">
+            <div className="absolute inset-0 z-20 bg-[var(--ui-action-wash)] dark:bg-[var(--ui-action-wash)] backdrop-blur-[2px] border-2 border-dashed border-[var(--ui-action-primary)] dark:border-[var(--ui-action-primary)] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
+              <Upload className="w-6 h-6 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] mb-1.5" />
+              <p className="text-[13px] font-medium text-[var(--ui-text-primary)] dark:text-white">
                 松开转为 {currentOpt.label}
               </p>
             </div>
@@ -780,19 +780,19 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
           onClick={() => setPreviewState(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-white/[0.12] shadow-2xl overflow-hidden"
+            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[var(--ui-surface-card)] border border-[var(--ui-border-subtle)] dark:border-white/[0.12] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-neutral-200 dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-[var(--ui-border-subtle)] dark:border-white/[0.08] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white truncate">
+                <span className="text-[13.5px] font-semibold text-[var(--ui-text-primary)] dark:text-white truncate">
                   {buildConvertedVideoName(
                     previewState.item.name,
                     previewState.item.options.targetFormat
                   )}
                 </span>
                 {previewState.item.outputSize !== undefined && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-[11.5px] font-semibold shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--ui-state-bg-success)] text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] font-mono text-[11.5px] font-semibold shrink-0">
                     {formatBytes(previewState.item.originalSize)} →{' '}
                     {formatBytes(previewState.item.outputSize)} (
                     {formatSizeDeltaPercent(
@@ -808,7 +808,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                 type="button"
                 onClick={() => setPreviewState(null)}
                 aria-label="关闭预览"
-                className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08]"
+                className="p-1.5 rounded-lg text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-tinted)] dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.08]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -823,7 +823,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                 />
               ) : previewState.item.options.targetFormat === 'mp3' ? (
                 <div className="w-full max-w-md py-8 px-4 flex flex-col items-center gap-4">
-                  <span className="text-[13px] text-neutral-300">
+                  <span className="text-[13px] text-[var(--ui-text-placeholder)]">
                     {buildConvertedVideoName(previewState.item.name, 'mp3')}
                   </span>
                   <audio src={previewState.url} controls autoPlay className="w-full" />

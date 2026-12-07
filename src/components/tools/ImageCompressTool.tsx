@@ -291,7 +291,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
             ? 'bg-transparent border-0 shadow-none rounded-none'
-            : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
+            : 'rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
         <input
@@ -311,7 +311,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
         {/* Top Action Bar */}
         <div
-          className={`shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex flex-wrap items-center justify-between gap-2 ${
+          className={`shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex flex-wrap items-center justify-between gap-2 ${
             compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
@@ -331,7 +331,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 size="sm"
                 variant="primary"
                 onPress={handleCompressPending}
-                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 shrink-0"
+                className="h-8 px-3 rounded-lg text-[12px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>压缩 ({stats.pendingOrErrorCount})</span>
@@ -366,7 +366,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 <Chip
                   size="sm"
                   variant="secondary"
-                  className="bg-white border border-neutral-200 text-[11px] font-mono text-neutral-600 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-300 tabular-nums"
+                  className="bg-white border border-[var(--ui-border-subtle)] text-[11px] font-mono text-[var(--ui-text-secondary)] dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-[var(--ui-text-placeholder)] tabular-nums"
                 >
                   <Chip.Label>
                     {compressionCount}/{TINYPNG_FREE_MONTHLY_LIMIT}
@@ -393,7 +393,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
               onPress={() => setShowKeyPanel((v) => !v)}
               className={`h-7 px-2.5 rounded-lg text-[11.5px] font-medium ${
                 keyInfo.source === 'none'
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 hover:bg-amber-500/15 dark:text-amber-300'
+                  ? 'bg-[var(--ui-state-bg-warning)] border-[var(--ui-status-warning)]/35 text-[var(--ui-status-warning)] hover:bg-[var(--ui-status-warning)]/15 dark:text-[var(--ui-status-warning)]'
                   : ''
               }`}
             >
@@ -414,7 +414,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 variant="ghost"
                 onPress={handleClearAll}
                 aria-label="清空"
-                className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
+                className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
@@ -441,7 +441,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
         {noticeMsg && (
           <Alert.Root
             status="warning"
-            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-amber-500/20 px-3.5 py-2"
+            className="shrink-0 rounded-none border-x-0 border-t-0 border-b border-[var(--ui-status-warning)]/30 px-3.5 py-2"
           >
             <Alert.Indicator />
             <Alert.Content className="flex-row items-center justify-between gap-2 min-w-0">
@@ -460,13 +460,13 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
         {/* Summary Bar */}
         {items.length > 0 && (
-          <div className="shrink-0 px-3.5 py-1.5 border-b border-neutral-200/80 bg-neutral-50/50 dark:border-white/[0.07] dark:bg-[#0D0D10]/60 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
-            <div className="flex items-center gap-3 text-neutral-500 dark:text-neutral-400 tabular-nums">
+          <div className="shrink-0 px-3.5 py-1.5 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/50 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)]/60 flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div className="flex items-center gap-3 text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] tabular-nums">
               <span>
-                <strong className="text-neutral-900 dark:text-white">{stats.doneCount}</strong>/{stats.total} 已完成
+                <strong className="text-[var(--ui-text-primary)] dark:text-white">{stats.doneCount}</strong>/{stats.total} 已完成
               </span>
               {stats.compressingCount > 0 && (
-                <span className="inline-flex items-center gap-1 text-[#0891B2] dark:text-[#22D3EE]">
+                <span className="inline-flex items-center gap-1 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]">
                   <Spinner size="sm" color="accent" />
                   处理中 {stats.compressingCount}
                 </span>
@@ -475,7 +475,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
             {stats.doneCount > 0 && (
               <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums">
-                <span className="text-neutral-500 dark:text-neutral-400">
+                <span className="text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)]">
                   {formatBytes(stats.totalInputDone)} → {formatBytes(stats.totalOutputDone)}
                 </span>
                 <Chip size="sm" variant="soft" color="success" className="font-mono text-[11px] font-semibold">
@@ -493,7 +493,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
           {items.length === 0 ? (
             <div className="h-full min-h-[240px] flex items-center justify-center p-4">
               <div
-                className={`w-full max-w-sm rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 hover:border-[#0891B2]/55 dark:bg-white/[0.02] dark:border-white/[0.14] dark:hover:border-[#22D3EE]/45 text-center transition-colors ${
+                className={`w-full max-w-sm rounded-xl border border-dashed border-[var(--ui-border-control)] bg-[var(--ui-background)]/70 hover:border-[var(--ui-action-primary)]/55 dark:bg-white/[0.02] dark:border-white/[0.14] dark:hover:border-[var(--ui-action-primary)]/45 text-center transition-colors ${
                   compact ? 'p-4' : 'p-6'
                 }`}
               >
@@ -502,17 +502,17 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                   onClick={() => fileInputRef.current?.click()}
                   className="w-full flex flex-col items-center cursor-pointer"
                 >
-                  <div className="mb-2.5 w-10 h-10 rounded-lg bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20 flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE]">
+                  <div className="mb-2.5 w-10 h-10 rounded-lg bg-[var(--ui-action-wash)] ring-1 ring-[var(--ui-action-primary)]/20 dark:bg-[var(--ui-action-wash)] dark:ring-[var(--ui-action-primary)]/20 flex items-center justify-center text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]">
                     <ImageDown className="w-5 h-5" />
                   </div>
                   <p
-                    className={`font-medium text-neutral-900 dark:text-white ${
+                    className={`font-medium text-[var(--ui-text-primary)] dark:text-white ${
                       compact ? 'text-[12.5px]' : 'text-[13.5px]'
                     }`}
                   >
                     拖入或 ⌘V 粘贴图片
                   </p>
-                  <p className="mt-1 text-[11.5px] text-neutral-500 dark:text-neutral-400 font-mono">
+                  <p className="mt-1 text-[11.5px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] font-mono">
                     PNG · JPG · WebP · AVIF · JXL
                   </p>
                 </button>
@@ -522,7 +522,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowKeyPanel(true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-amber-500/12 hover:bg-amber-500/18 text-amber-800 dark:text-amber-300 border border-amber-500/25 transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[var(--ui-state-bg-warning)] hover:bg-[var(--ui-status-warning)]/18 text-[var(--ui-status-warning)] dark:text-[var(--ui-status-warning)] border border-[var(--ui-status-warning)]/35 transition-colors"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                       <span>配置 Key</span>
@@ -542,7 +542,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className={`flex items-center justify-between gap-3 rounded-lg transition-colors hover:bg-neutral-50 dark:hover:bg-white/[0.025] ${
+                    className={`flex items-center justify-between gap-3 rounded-lg transition-colors hover:bg-[var(--ui-background)] dark:hover:bg-white/[0.025] ${
                       compact ? 'px-2 py-2' : 'px-2.5 py-2'
                     }`}
                   >
@@ -559,9 +559,9 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                         disabled={!isDone}
                         style={CHECKERBOARD_STYLE}
                         title={isDone ? '对比' : item.name}
-                        className={`relative shrink-0 rounded-lg overflow-hidden border border-neutral-200 dark:border-white/[0.10] flex items-center justify-center ${
+                        className={`relative shrink-0 rounded-lg overflow-hidden border border-[var(--ui-border-subtle)] dark:border-white/[0.10] flex items-center justify-center ${
                           compact ? 'w-9 h-9' : 'w-11 h-11'
-                        } ${isDone ? 'cursor-pointer hover:ring-2 hover:ring-[#0891B2]/40 dark:hover:ring-[#22D3EE]/40' : 'cursor-default'}`}
+                        } ${isDone ? 'cursor-pointer hover:ring-2 hover:ring-[var(--ui-action-primary)]/40 dark:hover:ring-[var(--ui-action-primary)]/40' : 'cursor-default'}`}
                       >
                         <img
                           src={previewUrl}
@@ -572,14 +572,14 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[12.5px] font-medium text-neutral-900 dark:text-neutral-100 truncate">
+                          <span className="text-[12.5px] font-medium text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)] truncate">
                             {item.name}
                           </span>
-                          <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-neutral-100 text-neutral-600 border border-neutral-200/80 dark:bg-white/[0.05] dark:text-neutral-300 dark:border-white/[0.08]">
+                          <span className="shrink-0 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--ui-surface-tinted)] text-[var(--ui-text-secondary)] border border-[var(--ui-border-subtle)]/80 dark:bg-white/[0.05] dark:text-[var(--ui-text-placeholder)] dark:border-white/[0.08]">
                             {formatMimeBadge(item.outputType || item.sourceType, item.name)}
                           </span>
                           {item.width && item.height ? (
-                            <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-neutral-400 dark:text-neutral-500">
+                            <span className="hidden sm:inline shrink-0 text-[11px] font-mono text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                               {item.width}×{item.height}
                             </span>
                           ) : null}
@@ -588,28 +588,28 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px]">
                           {isDone && item.resultSize !== undefined ? (
                             <>
-                              <span className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
+                              <span className="font-mono text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] tabular-nums">
                                 {formatBytes(item.originalSize)} →{' '}
-                                <strong className="text-neutral-900 dark:text-neutral-100">
+                                <strong className="text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)]">
                                   {formatBytes(item.resultSize)}
                                 </strong>
                               </span>
-                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-[10.5px]">
+                              <span className="px-1.5 py-0.5 rounded bg-[var(--ui-state-bg-success)] text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] font-mono font-semibold text-[10.5px]">
                                 {formatSavedPercent(item.originalSize, item.resultSize)}
                               </span>
                             </>
                           ) : isCompressing ? (
-                            <span className="inline-flex items-center gap-1.5 text-[#0891B2] dark:text-[#22D3EE]">
+                            <span className="inline-flex items-center gap-1.5 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]">
                               <Spinner size="sm" color="accent" />
                               <span>压缩中…</span>
                             </span>
                           ) : isError ? (
-                            <span className="inline-flex items-center gap-1 text-[#BE123C] dark:text-[#FDA4AF] truncate">
+                            <span className="inline-flex items-center gap-1 text-[var(--ui-status-error)] dark:text-[var(--ui-status-error)] truncate">
                               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{item.errorMsg || '失败'}</span>
                             </span>
                           ) : (
-                            <span className="text-neutral-400 dark:text-neutral-500 font-mono">
+                            <span className="text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)] font-mono">
                               {formatBytes(item.originalSize)} · 待处理
                             </span>
                           )}
@@ -628,7 +628,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                               setCompareItemId(item.id)
                             }}
                             title="对比"
-                            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-neutral-600 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+                            className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-placeholder)] dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                           >
                             <Columns2 className="w-3.5 h-3.5" />
                             <span>对比</span>
@@ -637,12 +637,12 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                             type="button"
                             onClick={() => handleDownloadSingle(item)}
                             title="下载"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>下载</span>
                           </button>
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 ml-0.5 hidden md:block" />
+                          <CheckCircle2 className="w-4 h-4 text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] ml-0.5 hidden md:block" />
                         </>
                       )}
 
@@ -651,7 +651,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                           type="button"
                           onClick={() => handleRetryItem(item.id)}
                           title="重试"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[#0891B2] hover:bg-[#0E7490] text-white dark:bg-[#22D3EE] dark:hover:bg-[#38DCFA] dark:text-neutral-950 transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
                         >
                           <RefreshCw className="w-3 h-3" />
                           <span>重试</span>
@@ -663,7 +663,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                         onClick={() => handleRemoveItem(item.id)}
                         title="移除"
                         aria-label={`移除 ${item.name}`}
-                        className="p-1.5 rounded-md text-neutral-400 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-500 dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
+                        className="p-1.5 rounded-md text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-placeholder)] dark:hover:text-white dark:hover:bg-white/[0.07] transition-colors"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -676,9 +676,9 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
 
           {/* Drag Over Overlay */}
           {isDraggingFile && (
-            <div className="absolute inset-0 z-20 bg-[#0891B2]/8 dark:bg-[#22D3EE]/8 backdrop-blur-[2px] border-2 border-dashed border-[#0891B2] dark:border-[#22D3EE] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
-              <Upload className="w-6 h-6 text-[#0891B2] dark:text-[#22D3EE] mb-1.5" />
-              <p className="text-[13px] font-medium text-neutral-900 dark:text-white">
+            <div className="absolute inset-0 z-20 bg-[var(--ui-action-wash)] dark:bg-[var(--ui-action-wash)] backdrop-blur-[2px] border-2 border-dashed border-[var(--ui-action-primary)] dark:border-[var(--ui-action-primary)] rounded-xl m-2 flex flex-col items-center justify-center pointer-events-none">
+              <Upload className="w-6 h-6 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] mb-1.5" />
+              <p className="text-[13px] font-medium text-[var(--ui-text-primary)] dark:text-white">
                 松开添加到队列
               </p>
             </div>
@@ -693,16 +693,16 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
           onClick={() => setCompareItemId(null)}
         >
           <div
-            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[#141417] border border-neutral-200 dark:border-white/[0.12] shadow-2xl overflow-hidden"
+            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-white dark:bg-[var(--ui-surface-card)] border border-[var(--ui-border-subtle)] dark:border-white/[0.12] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-neutral-200 dark:border-white/[0.08] flex items-center justify-between gap-3">
+            <div className="px-4 py-3 border-b border-[var(--ui-border-subtle)] dark:border-white/[0.08] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-[13.5px] font-semibold text-neutral-900 dark:text-white truncate">
+                <span className="text-[13.5px] font-semibold text-[var(--ui-text-primary)] dark:text-white truncate">
                   {compareItem.name}
                 </span>
                 {compareItem.resultSize !== undefined && (
-                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-mono text-[11.5px] font-semibold shrink-0">
+                  <span className="px-2 py-0.5 rounded-md bg-[var(--ui-state-bg-success)] text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] font-mono text-[11.5px] font-semibold shrink-0">
                     {formatBytes(compareItem.originalSize)} →{' '}
                     {formatBytes(compareItem.resultSize)} (
                     {formatSavedPercent(compareItem.originalSize, compareItem.resultSize)})
@@ -714,7 +714,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 <button
                   type="button"
                   onClick={() => handleDownloadSingle(compareItem)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>下载</span>
@@ -723,7 +723,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                   type="button"
                   onClick={() => setCompareItemId(null)}
                   aria-label="关闭对比"
-                  className="p-1.5 rounded-lg text-neutral-500 hover:text-neutral-950 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.08]"
+                  className="p-1.5 rounded-lg text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-tinted)] dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.08]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -760,13 +760,13 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
               <span className="absolute top-3 left-3 px-2 py-0.5 rounded bg-black/65 text-white text-[11px] font-medium">
                 原图 · {formatBytes(compareItem.originalSize)}
               </span>
-              <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-[#0E7490]/90 text-white text-[11px] font-medium">
+              <span className="absolute top-3 right-3 px-2 py-0.5 rounded bg-[var(--ui-action-hover)]/90 text-white text-[11px] font-medium">
                 压缩后 · {formatBytes(compareItem.resultSize ?? compareItem.originalSize)}
               </span>
             </div>
 
-            <div className="px-4 py-3 border-t border-neutral-200 dark:border-white/[0.08] flex items-center gap-3">
-              <span className="text-[12px] text-neutral-500 dark:text-neutral-400 shrink-0">
+            <div className="px-4 py-3 border-t border-[var(--ui-border-subtle)] dark:border-white/[0.08] flex items-center gap-3">
+              <span className="text-[12px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] shrink-0">
                 对比滑块
               </span>
               <input
@@ -776,9 +776,9 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                 value={compareSplit}
                 onChange={(e) => setCompareSplit(Number(e.target.value))}
                 aria-label="原图与压缩图对比滑块"
-                className="flex-1 accent-[#0E7490] dark:accent-[#22D3EE]"
+                className="flex-1 accent-[var(--ui-action-hover)] dark:accent-[var(--ui-action-primary)]"
               />
-              <span className="w-10 text-right text-[12px] font-mono text-neutral-600 dark:text-neutral-300">
+              <span className="w-10 text-right text-[12px] font-mono text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                 {compareSplit}%
               </span>
             </div>

@@ -50,7 +50,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
         <div className={`flex items-center justify-between gap-2 ${compact ? 'mb-1' : 'mb-1.5'}`}>
           <label
             htmlFor="frames-to-ms-fps"
-            className={`font-medium text-neutral-600 dark:text-neutral-400 ${
+            className={`font-medium text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-secondary)] ${
               compact ? 'text-[11.5px]' : 'text-[12.5px]'
             }`}
           >
@@ -66,7 +66,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
                 className={`h-6 min-w-8 px-1.5 rounded text-[10.5px] font-mono ${
                   fps === preset
                     ? 'font-semibold'
-                    : 'bg-neutral-100 text-neutral-500 hover:text-neutral-900 dark:bg-white/[0.05] dark:text-neutral-400 dark:hover:text-white'
+                    : 'bg-[var(--ui-surface-tinted)] text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] dark:bg-white/[0.05] dark:text-[var(--ui-text-secondary)] dark:hover:text-white'
                 }`}
               >
                 {preset}
@@ -84,7 +84,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
           value={fps}
           onChange={(e) => setFps(e.target.value)}
           placeholder="60"
-          className={`rounded-lg bg-neutral-50/80 border border-neutral-200 font-mono text-neutral-900 placeholder:text-neutral-400 dark:bg-white/[0.03] dark:border-white/[0.09] dark:text-neutral-100 dark:placeholder:text-neutral-500 tabular-nums ${
+          className={`rounded-lg bg-[var(--ui-background)]/80 border border-[var(--ui-border-subtle)] font-mono text-[var(--ui-text-primary)] placeholder:text-[var(--ui-text-secondary)] dark:bg-white/[0.03] dark:border-white/[0.09] dark:text-[var(--ui-text-primary)] dark:placeholder:text-[var(--ui-text-placeholder)] tabular-nums ${
             compact ? 'px-3 py-1.5 text-[13.5px]' : 'px-3.5 py-2 text-[14.5px]'
           }`}
         />
@@ -94,7 +94,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
       <div>
         <label
           htmlFor="frames-to-ms-frames"
-          className={`block font-medium text-neutral-600 dark:text-neutral-400 ${
+          className={`block font-medium text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-secondary)] ${
             compact ? 'text-[11.5px] mb-1' : 'text-[12.5px] mb-1.5'
           }`}
         >
@@ -110,17 +110,17 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
           value={frames}
           onChange={(e) => setFrames(e.target.value)}
           placeholder="0"
-          className={`rounded-lg bg-neutral-50/80 border border-neutral-200 font-mono text-neutral-900 placeholder:text-neutral-400 dark:bg-white/[0.03] dark:border-white/[0.09] dark:text-neutral-100 dark:placeholder:text-neutral-500 tabular-nums ${
+          className={`rounded-lg bg-[var(--ui-background)]/80 border border-[var(--ui-border-subtle)] font-mono text-[var(--ui-text-primary)] placeholder:text-[var(--ui-text-secondary)] dark:bg-white/[0.03] dark:border-white/[0.09] dark:text-[var(--ui-text-primary)] dark:placeholder:text-[var(--ui-text-placeholder)] tabular-nums ${
             compact ? 'px-3 py-1.5 text-[13.5px]' : 'px-3.5 py-2 text-[14.5px]'
           }`}
         />
       </div>
 
       {!isFpsValid && fps.trim() !== '' && (
-        <p className="text-[11.5px] text-[#BE123C] dark:text-[#FB7185]">FPS 须大于 0</p>
+        <p className="text-[11.5px] text-[var(--ui-status-error)] dark:text-[var(--ui-status-error)]">FPS 须大于 0</p>
       )}
       {!isFramesValid && (
-        <p className="text-[11.5px] text-[#BE123C] dark:text-[#FB7185]">帧数无效</p>
+        <p className="text-[11.5px] text-[var(--ui-status-error)] dark:text-[var(--ui-status-error)]">帧数无效</p>
       )}
 
       {/* 毫秒 (ms) 输出 */}
@@ -128,7 +128,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
         <div className={`flex items-center justify-between ${compact ? 'mb-1' : 'mb-1.5'}`}>
           <label
             htmlFor="frames-to-ms-result"
-            className={`font-medium text-neutral-600 dark:text-neutral-400 ${
+            className={`font-medium text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-secondary)] ${
               compact ? 'text-[11.5px]' : 'text-[12.5px]'
             }`}
           >
@@ -138,7 +138,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
             size="sm"
             variant="ghost"
             onPress={handleReset}
-            className="h-6 px-1.5 gap-1 text-[11px] text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-white"
+            className="h-6 px-1.5 gap-1 text-[11px] text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white"
           >
             <RotateCcw className="w-3 h-3" />
             <span>重置</span>
@@ -152,7 +152,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
             fullWidth
             variant="secondary"
             value={formattedMs}
-            className={`rounded-lg bg-neutral-100/75 border border-neutral-200/90 font-mono font-semibold text-neutral-950 dark:bg-white/[0.05] dark:border-white/[0.08] dark:text-white tabular-nums ${
+            className={`rounded-lg bg-[var(--ui-surface-tinted)]/75 border border-[var(--ui-border-subtle)]/90 font-mono font-semibold text-[var(--ui-text-primary)] dark:bg-white/[0.05] dark:border-white/[0.08] dark:text-white tabular-nums ${
               compact
                 ? 'px-3 py-1.5 pr-9 text-[14px]'
                 : 'px-3.5 py-2.5 pr-10 text-[16px]'
@@ -165,10 +165,10 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
               variant="ghost"
               onPress={() => void handleCopy()}
               aria-label="复制结果"
-              className="absolute right-1.5 z-10 w-7 h-7 min-w-7 rounded-md text-neutral-400 hover:text-neutral-900 dark:text-neutral-500 dark:hover:text-white"
+              className="absolute right-1.5 z-10 w-7 h-7 min-w-7 rounded-md text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white"
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-[#0891B2] dark:text-[#22D3EE]" />
+                <Check className="w-3.5 h-3.5 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -187,7 +187,7 @@ export const FramesToMsTool: React.FC<FramesToMsToolProps> = ({
       {embedded ? (
         <div className="flex-1 min-h-0 overflow-y-auto bg-transparent">{content}</div>
       ) : (
-        <Card.Root className="flex-1 min-h-0 overflow-y-auto rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none">
+        <Card.Root className="flex-1 min-h-0 overflow-y-auto rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none">
           {content}
         </Card.Root>
       )}

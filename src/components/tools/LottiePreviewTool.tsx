@@ -454,7 +454,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
           embedded
             ? 'bg-transparent border-0 shadow-none rounded-none'
-            : 'rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
+            : 'rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none'
         }`}
       >
         <input
@@ -468,7 +468,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
         {/* Top Source Bar: File Picker + URL Loader */}
         <div
-          className={`shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex flex-wrap items-center gap-2 ${
+          className={`shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex flex-wrap items-center gap-2 ${
             compact ? 'px-3 py-1.5' : 'px-3.5 py-2'
           }`}
         >
@@ -484,7 +484,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
           <form onSubmit={handleLoadUrl} className="flex-1 min-w-[160px] flex items-center gap-1.5">
             <div className="relative flex-1 min-w-0 flex items-center">
-              <Link2 className="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-2.5 z-10 pointer-events-none" />
+              <Link2 className="w-3.5 h-3.5 text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)] absolute left-2.5 z-10 pointer-events-none" />
               <Input
                 type="url"
                 fullWidth
@@ -493,7 +493,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 onChange={(e) => setUrlInput(e.target.value)}
                 placeholder="输入 .json / .lottie 链接…"
                 aria-label="动画 URL"
-                className="h-8 pl-8 pr-2.5 rounded-lg bg-white border border-neutral-200 text-[12px] text-neutral-900 placeholder:text-neutral-400 dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-neutral-100 dark:placeholder:text-neutral-500"
+                className="h-8 pl-8 pr-2.5 rounded-lg bg-white border border-[var(--ui-border-subtle)] text-[12px] text-[var(--ui-text-primary)] placeholder:text-[var(--ui-text-secondary)] dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-[var(--ui-text-primary)] dark:placeholder:text-[var(--ui-text-placeholder)]"
               />
             </div>
             <Button
@@ -513,7 +513,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               variant="ghost"
               onPress={handleClearSource}
               aria-label="清空"
-              className="w-7 h-7 min-w-7 rounded-lg text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white shrink-0"
+              className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white shrink-0"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </Button>
@@ -568,7 +568,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
               {isLoading && (
                 <div className="absolute inset-0 bg-black/20 dark:bg-black/45 backdrop-blur-[1px] flex items-center justify-center pointer-events-none">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-[#16161B]/95 border border-neutral-200 dark:border-white/[0.10] shadow-md text-[12px] font-medium text-neutral-800 dark:text-neutral-100">
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/95 dark:bg-[var(--ui-surface-tinted)]/95 border border-[var(--ui-border-subtle)] dark:border-white/[0.10] shadow-md text-[12px] font-medium text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)]">
                     <Spinner size="sm" color="accent" />
                     <span>加载中…</span>
                   </div>
@@ -581,14 +581,14 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   <Chip
                     size="sm"
                     variant="secondary"
-                    className="bg-white/90 border border-neutral-200 text-[11px] font-medium text-neutral-800 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-200 max-w-[200px]"
+                    className="bg-white/90 border border-[var(--ui-border-subtle)] text-[11px] font-medium text-[var(--ui-text-primary)] backdrop-blur-xs dark:bg-[var(--ui-surface-card)]/85 dark:border-white/[0.10] dark:text-[var(--ui-text-secondary)] max-w-[200px]"
                   >
                     <Chip.Label className="truncate">{source.name}</Chip.Label>
                   </Chip>
                   <Chip
                     size="sm"
                     variant="secondary"
-                    className="bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300"
+                    className="bg-white/90 border border-[var(--ui-border-subtle)] text-[11px] font-mono text-[var(--ui-text-secondary)] backdrop-blur-xs dark:bg-[var(--ui-surface-card)]/85 dark:border-white/[0.10] dark:text-[var(--ui-text-placeholder)]"
                   >
                     <Chip.Label>
                       {meta.width}×{meta.height}
@@ -599,7 +599,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                     <Chip
                       size="sm"
                       variant="secondary"
-                      className="bg-white/90 border border-neutral-200 text-[11px] font-mono text-neutral-600 backdrop-blur-xs dark:bg-[#111115]/85 dark:border-white/[0.10] dark:text-neutral-300 tabular-nums"
+                      className="bg-white/90 border border-[var(--ui-border-subtle)] text-[11px] font-mono text-[var(--ui-text-secondary)] backdrop-blur-xs dark:bg-[var(--ui-surface-card)]/85 dark:border-white/[0.10] dark:text-[var(--ui-text-placeholder)] tabular-nums"
                     >
                       <Chip.Label>{formatBytes(source.fileSizeBytes)}</Chip.Label>
                     </Chip>
@@ -611,17 +611,17 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className={`group w-full max-w-sm mx-4 rounded-xl border border-dashed border-neutral-300 bg-white/85 hover:border-[#0891B2]/60 hover:bg-white dark:bg-[#111115]/85 dark:border-white/[0.14] dark:hover:border-[#22D3EE]/50 dark:hover:bg-[#16161B] backdrop-blur-xs text-center transition-all ${
+              className={`group w-full max-w-sm mx-4 rounded-xl border border-dashed border-[var(--ui-border-control)] bg-white/85 hover:border-[var(--ui-action-primary)]/60 hover:bg-white dark:bg-[var(--ui-surface-card)]/85 dark:border-white/[0.14] dark:hover:border-[var(--ui-action-primary)]/50 dark:hover:bg-[var(--ui-surface-tinted)] backdrop-blur-xs text-center transition-all ${
                 compact ? 'p-4' : 'p-6'
               }`}
             >
-              <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[#0891B2]/[0.08] ring-1 ring-[#0891B2]/20 dark:bg-[#22D3EE]/[0.10] dark:ring-[#22D3EE]/20 flex items-center justify-center text-[#0891B2] dark:text-[#22D3EE] transition-transform group-hover:scale-105">
+              <div className="mx-auto mb-2.5 w-10 h-10 rounded-lg bg-[var(--ui-action-wash)] ring-1 ring-[var(--ui-action-primary)]/20 dark:bg-[var(--ui-action-wash)] dark:ring-[var(--ui-action-primary)]/20 flex items-center justify-center text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] transition-transform group-hover:scale-105">
                 <Clapperboard className="w-5 h-5" />
               </div>
-              <p className={`font-medium text-neutral-900 dark:text-white ${compact ? 'text-[12.5px]' : 'text-[13.5px]'}`}>
+              <p className={`font-medium text-[var(--ui-text-primary)] dark:text-white ${compact ? 'text-[12.5px]' : 'text-[13.5px]'}`}>
                 拖入或选择 .json / .lottie
               </p>
-              <p className="mt-1 text-[11.5px] text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 text-[11.5px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)]">
                 支持逐帧调试与倍速预览
               </p>
             </button>
@@ -629,9 +629,9 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
           {/* Drag-Over Overlay */}
           {isDraggingFile && (
-            <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-[#0891B2] bg-[#0891B2]/8 dark:border-[#22D3EE] dark:bg-[#22D3EE]/8 backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
-              <Upload className="w-6 h-6 text-[#0891B2] dark:text-[#22D3EE] mb-1.5" />
-              <span className="text-[13px] font-medium text-neutral-950 dark:text-white">
+            <div className="absolute inset-2 z-20 rounded-xl border-2 border-dashed border-[var(--ui-action-primary)] bg-[var(--ui-action-wash)] dark:border-[var(--ui-action-primary)] dark:bg-[var(--ui-action-wash)] backdrop-blur-[2px] flex flex-col items-center justify-center pointer-events-none">
+              <Upload className="w-6 h-6 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] mb-1.5" />
+              <span className="text-[13px] font-medium text-[var(--ui-text-primary)] dark:text-white">
                 松开加载
               </span>
             </div>
@@ -640,7 +640,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
 
         {/* Bottom Playback & Stage Controls */}
         <div
-          className={`shrink-0 border-t border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] ${
+          className={`shrink-0 border-t border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] ${
             compact ? 'px-3 py-2 space-y-1.5' : 'px-3.5 py-2 space-y-1.5'
           }`}
         >
@@ -658,9 +658,9 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               onPointerCancel={handleScrubEnd}
               onChange={handleScrubChange}
               aria-label="动画帧进度条"
-              className="flex-1 h-1 accent-[#0891B2] dark:accent-[#22D3EE] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              className="flex-1 h-1 accent-[var(--ui-action-primary)] dark:accent-[var(--ui-action-primary)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             />
-            <span className="text-[11px] font-mono tabular-nums text-neutral-500 dark:text-neutral-400 shrink-0 min-w-[96px] text-right">
+            <span className="text-[11px] font-mono tabular-nums text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] shrink-0 min-w-[96px] text-right">
               {isLoaded
                 ? `${Math.round(currentFrame)}/${Math.max(0, totalFrames - 1)} · ${currentTimeSec.toFixed(2)}s`
                 : '0/0 · 0.00s'}
@@ -678,10 +678,10 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 onPress={handleTogglePlay}
                 isDisabled={!isLoaded}
                 aria-label={isPlaying ? '暂停' : '播放'}
-                className="w-7 h-7 min-w-7 p-0 rounded-lg text-neutral-800 dark:text-neutral-200"
+                className="w-7 h-7 min-w-7 p-0 rounded-lg text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)]"
               >
                 {isPlaying ? (
-                  <Pause className="w-4 h-4 text-[#0891B2] dark:text-[#22D3EE]" />
+                  <Pause className="w-4 h-4 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]" />
                 ) : (
                   <Play className="w-4 h-4" />
                 )}
@@ -694,7 +694,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 onPress={handleStop}
                 isDisabled={!isLoaded}
                 aria-label="停止并回到首帧"
-                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
+                className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]"
               >
                 <Square className="w-3.5 h-3.5" />
               </Button>
@@ -706,7 +706,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 onPress={() => handleStepFrame(-1)}
                 isDisabled={!isLoaded || totalFrames <= 1}
                 aria-label="上一帧"
-                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
+                className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]"
               >
                 <ChevronLeft className="w-4 h-4" />
               </Button>
@@ -718,12 +718,12 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 onPress={() => handleStepFrame(1)}
                 isDisabled={!isLoaded || totalFrames <= 1}
                 aria-label="下一帧"
-                className="w-7 h-7 min-w-7 rounded-lg text-neutral-700 dark:text-neutral-300"
+                className="w-7 h-7 min-w-7 rounded-lg text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]"
               >
                 <ChevronRight className="w-4 h-4" />
               </Button>
 
-              <Separator orientation="vertical" isDecorative className="self-center h-4 mx-1 bg-neutral-300 dark:bg-white/[0.10]" />
+              <Separator orientation="vertical" isDecorative className="self-center h-4 mx-1 bg-[var(--ui-surface-selected)] dark:bg-white/[0.10]" />
 
               <Button
                 size="sm"
@@ -732,13 +732,13 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 aria-pressed={loop}
                 className={`h-7 px-2 gap-1 rounded-lg text-[11.5px] font-medium ${
                   loop
-                    ? 'text-neutral-900 dark:text-white'
-                    : 'text-neutral-500 dark:text-neutral-400'
+                    ? 'text-[var(--ui-text-primary)] dark:text-white'
+                    : 'text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)]'
                 }`}
               >
                 <Repeat
                   className={`w-3.5 h-3.5 transition-colors ${
-                    loop ? 'text-[#0891B2] dark:text-[#22D3EE]' : ''
+                    loop ? 'text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]' : ''
                   }`}
                 />
                 {!compact && <span>循环</span>}
@@ -748,7 +748,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 size="sm"
                 variant="ghost"
                 onPress={handleCycleMode}
-                className="h-7 px-2 gap-1 rounded-lg text-[11.5px] font-medium text-neutral-700 dark:text-neutral-300"
+                className="h-7 px-2 gap-1 rounded-lg text-[11.5px] font-medium text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]"
               >
                 <ArrowRightLeft className="w-3.5 h-3.5" />
                 <span>{currentModeLabel}</span>
@@ -766,7 +766,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                 }}
                 className="w-[72px]"
               >
-                <Select.Trigger className="min-h-7 h-7 py-0 pl-2 pr-6 items-center leading-none rounded-lg text-[11px] font-mono bg-white border border-neutral-300 text-neutral-800 dark:bg-[#16161A] dark:border-white/[0.12] dark:text-neutral-200">
+                <Select.Trigger className="min-h-7 h-7 py-0 pl-2 pr-6 items-center leading-none rounded-lg text-[11px] font-mono bg-white border border-[var(--ui-border-control)] text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.12] dark:text-[var(--ui-text-secondary)]">
                   <Select.Value className="text-[11px] leading-none" />
                   <Select.Indicator className="w-3 h-3" />
                 </Select.Trigger>
@@ -788,7 +788,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   onChange={(e) => handleSwitchAnimation(e.target.value)}
                   aria-label="切换动画片段"
                   title="切换 dotLottie 内置动画"
-                  className="max-w-[120px] px-2 py-1 rounded-lg text-[11.5px] bg-white border border-neutral-300 text-neutral-800 dark:bg-[#16161A] dark:border-white/[0.12] dark:text-neutral-200"
+                  className="max-w-[120px] px-2 py-1 rounded-lg text-[11.5px] bg-white border border-[var(--ui-border-control)] text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.12] dark:text-[var(--ui-text-secondary)]"
                 >
                   {meta.animations.map((anim) => (
                     <option key={anim.id} value={anim.id}>
@@ -805,7 +805,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   onChange={(e) => setActiveMarker(e.target.value)}
                   aria-label="选择动画标记点"
                   title="选择 Marker 片段"
-                  className="max-w-[120px] px-2 py-1 rounded-lg text-[11.5px] bg-white border border-neutral-300 text-neutral-800 dark:bg-[#16161A] dark:border-white/[0.12] dark:text-neutral-200"
+                  className="max-w-[120px] px-2 py-1 rounded-lg text-[11.5px] bg-white border border-[var(--ui-border-control)] text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.12] dark:text-[var(--ui-text-secondary)]"
                 >
                   <option value="">全部片段</option>
                   {meta.markers.map((m) => (
@@ -820,7 +820,7 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
               <div
                 role="group"
                 aria-label="画布背景"
-                className="inline-flex items-center gap-1 h-7 px-1 rounded-lg bg-white border border-neutral-300 dark:bg-[#16161A] dark:border-white/[0.12]"
+                className="inline-flex items-center gap-1 h-7 px-1 rounded-lg bg-white border border-[var(--ui-border-control)] dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.12]"
               >
                 <button
                   type="button"
@@ -829,8 +829,8 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   aria-label="透明棋盘格背景"
                   className={`w-5 h-5 rounded-md border ${
                     bgMode === 'checker'
-                      ? 'border-[#0E7490] ring-1 ring-[#0E7490]/35 dark:border-[#22D3EE] dark:ring-[#22D3EE]/35'
-                      : 'border-neutral-300 dark:border-white/[0.15]'
+                      ? 'border-[var(--ui-action-hover)] ring-1 ring-[var(--ui-action-hover)]/35 dark:border-[var(--ui-action-primary)] dark:ring-[var(--ui-action-primary)]/35'
+                      : 'border-[var(--ui-border-control)] dark:border-white/[0.15]'
                   }`}
                   style={{
                     backgroundImage:
@@ -846,8 +846,8 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   aria-label="纯白背景"
                   className={`w-5 h-5 rounded-md bg-white border ${
                     bgMode === 'light'
-                      ? 'border-[#0E7490] ring-1 ring-[#0E7490]/35 dark:border-[#22D3EE] dark:ring-[#22D3EE]/35'
-                      : 'border-neutral-300 dark:border-white/[0.15]'
+                      ? 'border-[var(--ui-action-hover)] ring-1 ring-[var(--ui-action-hover)]/35 dark:border-[var(--ui-action-primary)] dark:ring-[var(--ui-action-primary)]/35'
+                      : 'border-[var(--ui-border-control)] dark:border-white/[0.15]'
                   }`}
                 />
                 <button
@@ -857,16 +857,16 @@ export const LottiePreviewTool: React.FC<LottiePreviewToolProps> = ({
                   aria-label="深色背景"
                   className={`w-5 h-5 rounded-md bg-[#0B0B0D] border ${
                     bgMode === 'dark'
-                      ? 'border-[#0E7490] ring-1 ring-[#0E7490]/35 dark:border-[#22D3EE] dark:ring-[#22D3EE]/35'
-                      : 'border-neutral-300 dark:border-white/[0.15]'
+                      ? 'border-[var(--ui-action-hover)] ring-1 ring-[var(--ui-action-hover)]/35 dark:border-[var(--ui-action-primary)] dark:ring-[var(--ui-action-primary)]/35'
+                      : 'border-[var(--ui-border-control)] dark:border-white/[0.15]'
                   }`}
                 />
                 <label
                   title="自定义背景颜色"
                   className={`relative w-5 h-5 rounded-md border overflow-hidden cursor-pointer ${
                     bgMode === 'custom'
-                      ? 'border-[#0E7490] ring-1 ring-[#0E7490]/35 dark:border-[#22D3EE] dark:ring-[#22D3EE]/35'
-                      : 'border-neutral-300 dark:border-white/[0.15]'
+                      ? 'border-[var(--ui-action-hover)] ring-1 ring-[var(--ui-action-hover)]/35 dark:border-[var(--ui-action-primary)] dark:ring-[var(--ui-action-primary)]/35'
+                      : 'border-[var(--ui-border-control)] dark:border-white/[0.15]'
                   }`}
                   style={{ backgroundColor: customBg }}
                 >

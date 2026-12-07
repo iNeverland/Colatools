@@ -417,10 +417,10 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
     ? 'flex items-center justify-center min-h-[28px] text-[14px] rounded-lg'
     : 'flex items-center justify-center min-h-[38px] text-[17px] rounded-xl'
 
-  const numBtnClass = `${keyHeightClass} font-mono font-medium bg-white text-neutral-950 border border-neutral-300/90 hover:bg-neutral-50 shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[#16161A] dark:text-neutral-100 dark:border-white/[0.08] dark:hover:bg-[#1E1E24] dark:shadow-none transition-colors tabular-nums`
-  const opBtnClass = `${keyHeightClass} font-mono font-semibold bg-neutral-200/80 text-neutral-900 hover:bg-neutral-300/80 border border-neutral-300 dark:bg-[#222228] dark:text-neutral-100 dark:hover:bg-[#2C2C34] dark:border-white/[0.10] transition-colors`
-  const fnBtnClass = `${keyHeightClass} font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] transition-colors`
-  const eqBtnClass = `${keyHeightClass} font-mono font-bold bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-all`
+  const numBtnClass = `${keyHeightClass} font-mono font-medium bg-white text-[var(--ui-text-primary)] border border-[var(--ui-border-control)]/90 hover:bg-[var(--ui-background)] shadow-[0_1px_1px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-tinted)] dark:text-[var(--ui-text-primary)] dark:border-white/[0.08] dark:hover:bg-[var(--ui-surface-selected)] dark:shadow-none transition-colors tabular-nums`
+  const opBtnClass = `${keyHeightClass} font-mono font-semibold bg-[var(--ui-surface-selected)]/80 text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/80 border border-[var(--ui-border-control)] dark:bg-[var(--ui-sidebar)] dark:text-[var(--ui-text-primary)] dark:hover:bg-[var(--ui-surface-selected)] dark:border-white/[0.10] transition-colors`
+  const fnBtnClass = `${keyHeightClass} font-mono font-medium bg-[var(--ui-surface-tinted)] text-[var(--ui-text-primary)] border border-[var(--ui-border-subtle)] hover:bg-[var(--ui-surface-selected)]/80 dark:bg-[var(--ui-surface-tinted)] dark:text-[var(--ui-text-secondary)] dark:border-white/[0.06] dark:hover:bg-[var(--ui-surface-selected)] transition-colors`
+  const eqBtnClass = `${keyHeightClass} font-mono font-bold bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] shadow-2xs transition-all`
 
   return (
     <div className="@container h-full min-h-0">
@@ -434,14 +434,14 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
         className={`${
           embedded
             ? 'bg-transparent min-h-0'
-            : '@md:col-span-8 min-h-[460px] @md:min-h-0 rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none'
+            : '@md:col-span-8 min-h-[460px] @md:min-h-0 rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none'
         } relative flex flex-col min-w-0 h-full overflow-hidden`}
       >
         {/* Mode Bar */}
         <div
           className={`${
             compact ? 'h-9 px-3' : 'h-10 px-4'
-          } shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between`}
+          } shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex items-center justify-between`}
         >
           <div className="flex items-center gap-1.5">
             <Tabs.Root
@@ -452,16 +452,16 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             >
               <Tabs.List
                 aria-label="角度单位"
-                className="inline-flex rounded-lg p-0.5 bg-neutral-200/65 border border-neutral-200/90 dark:bg-white/[0.04] dark:border-white/[0.07] gap-0.5"
+                className="inline-flex rounded-lg p-0.5 bg-[var(--ui-surface-selected)]/65 border border-[var(--ui-border-subtle)]/90 dark:bg-white/[0.04] dark:border-white/[0.07] gap-0.5"
               >
                 {(['DEG', 'RAD'] as AngleMode[]).map((mode) => (
                   <Tabs.Tab
                     key={mode}
                     id={mode}
-                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-5 px-2 text-[11px] font-mono font-semibold rounded-md text-neutral-500 hover:text-neutral-950 data-[selected=true]:text-neutral-950 dark:text-neutral-400 dark:hover:text-white dark:data-[selected=true]:text-white transition-colors"
+                    className="relative z-10 w-auto whitespace-nowrap shrink-0 h-5 px-2 text-[11px] font-mono font-semibold rounded-md text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] data-[selected=true]:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:data-[selected=true]:text-white transition-colors"
                   >
                     <span className="relative z-10">{mode}</span>
-                    <Tabs.Indicator className="rounded-md bg-white shadow-2xs dark:bg-white/[0.12]" />
+                    <Tabs.Indicator className="rounded-md bg-[var(--ui-surface-selected)] shadow-2xs dark:bg-[var(--ui-surface-selected)]" />
                   </Tabs.Tab>
                 ))}
               </Tabs.List>
@@ -501,12 +501,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               size="sm"
               variant="ghost"
               onPress={() => void handleCopyResult()}
-              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-neutral-500 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)] dark:hover:text-white"
             >
               {copiedResult ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#0891B2] dark:text-[#22D3EE]" />
-                  <span className="text-[#0891B2] dark:text-[#22D3EE]">已复制</span>
+                  <Check className="w-3.5 h-3.5 text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]" />
+                  <span className="text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)]">已复制</span>
                 </>
               ) : (
                 <>
@@ -523,7 +523,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
         <div
           className={`${
             compact ? 'px-3 py-1.5 min-h-[54px]' : 'px-5 py-4 min-h-[104px]'
-          } shrink-0 border-b border-neutral-200/80 dark:border-white/[0.07] flex flex-col justify-end`}
+          } shrink-0 border-b border-[var(--ui-border-subtle)]/80 dark:border-white/[0.07] flex flex-col justify-end`}
         >
           <input
             type="text"
@@ -545,7 +545,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             aria-label="算式"
             className={`w-full text-right font-mono ${
               compact ? 'text-[13.5px]' : 'text-[18px]'
-            } text-neutral-600 placeholder:text-neutral-400 dark:text-neutral-400 dark:placeholder:text-neutral-500 bg-transparent focus:outline-none tabular-nums`}
+            } text-[var(--ui-text-secondary)] placeholder:text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-secondary)] dark:placeholder:text-[var(--ui-text-placeholder)] bg-transparent focus:outline-none tabular-nums`}
           />
 
           <div
@@ -553,8 +553,8 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               compact ? 'text-[21px]' : 'text-[32px] sm:text-[36px]'
             } font-semibold tracking-tight tabular-nums truncate ${
               errorMsg
-                ? 'text-[#BE123C] dark:text-[#FB7185] !text-[15px] font-sans'
-                : 'text-neutral-950 dark:text-white'
+                ? 'text-[var(--ui-status-error)] dark:text-[var(--ui-status-error)] !text-[15px] font-sans'
+                : 'text-[var(--ui-text-primary)] dark:text-white'
             }`}
           >
             {errorMsg
@@ -601,7 +601,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               onClick={btn.action}
               className={`${
                 compact ? 'py-0.5 text-[10.5px]' : 'py-1.5 text-[12px]'
-              } rounded-lg font-mono font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 hover:text-neutral-950 dark:bg-[#19191E] dark:text-neutral-200 dark:border-white/[0.08] dark:hover:bg-[#222229] dark:hover:text-white disabled:opacity-40 transition-colors`}
+              } rounded-lg font-mono font-medium bg-[var(--ui-surface-tinted)] text-[var(--ui-text-primary)] border border-[var(--ui-border-subtle)] hover:bg-[var(--ui-surface-selected)]/80 hover:text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-card)] dark:text-[var(--ui-text-secondary)] dark:border-white/[0.08] dark:hover:bg-[var(--ui-surface-selected)] dark:hover:text-white disabled:opacity-40 transition-colors`}
             >
               {btn.label}
             </button>
@@ -633,7 +633,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 onClick={() => insertToken(fn.token)}
                 className={`${
                   compact ? 'py-0.5 text-[11px]' : 'py-1.5 text-[12px]'
-                } rounded-lg font-mono font-medium bg-neutral-100 text-neutral-800 hover:bg-neutral-200/80 border border-neutral-200 dark:bg-[#18181C] dark:text-neutral-200 dark:hover:bg-[#222229] dark:border-white/[0.08] transition-colors`}
+                } rounded-lg font-mono font-medium bg-[var(--ui-surface-tinted)] text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/80 border border-[var(--ui-border-subtle)] dark:bg-[var(--ui-surface-card)] dark:text-[var(--ui-text-secondary)] dark:hover:bg-[var(--ui-surface-selected)] dark:border-white/[0.08] transition-colors`}
               >
                 {fn.label}
               </button>
@@ -726,7 +726,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 title="退格"
                 className={`${
                   compact ? 'rounded-lg min-h-[28px]' : 'rounded-xl min-h-[38px]'
-                } flex items-center justify-center bg-neutral-100 text-neutral-800 border border-neutral-200 hover:bg-neutral-200/80 hover:text-neutral-950 dark:bg-[#1A1A1F] dark:text-neutral-200 dark:border-white/[0.06] dark:hover:bg-[#24242B] dark:hover:text-white transition-colors`}
+                } flex items-center justify-center bg-[var(--ui-surface-tinted)] text-[var(--ui-text-primary)] border border-[var(--ui-border-subtle)] hover:bg-[var(--ui-surface-selected)]/80 hover:text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-tinted)] dark:text-[var(--ui-text-secondary)] dark:border-white/[0.06] dark:hover:bg-[var(--ui-surface-selected)] dark:hover:text-white transition-colors`}
               >
                 <Delete className="w-4 h-4" />
               </button>
@@ -736,7 +736,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 title="等于"
                 className={`${
                   compact ? 'rounded-lg min-h-[28px] text-[15px]' : 'rounded-xl min-h-[38px] text-[18px]'
-                } flex items-center justify-center font-mono font-bold bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-200 dark:text-neutral-950 shadow-2xs transition-all`}
+                } flex items-center justify-center font-mono font-bold bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] shadow-2xs transition-all`}
               >
                 =
               </button>
@@ -751,9 +751,9 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
 
         {/* Embedded History Drawer Overlay */}
         {embedded && showTapeOverlay && (
-          <div className={`absolute inset-x-0 bottom-0 ${compact ? 'top-9' : 'top-10'} z-20 bg-white/96 dark:bg-[#111115]/96 backdrop-blur-md flex flex-col`}>
-            <div className="px-3.5 py-2 border-b border-neutral-200/80 dark:border-white/[0.07] flex items-center justify-between">
-              <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+          <div className={`absolute inset-x-0 bottom-0 ${compact ? 'top-9' : 'top-10'} z-20 bg-white/96 dark:bg-[var(--ui-surface-card)]/96 backdrop-blur-md flex flex-col`}>
+            <div className="px-3.5 py-2 border-b border-[var(--ui-border-subtle)]/80 dark:border-white/[0.07] flex items-center justify-between">
+              <span className="text-[12px] font-medium text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)]">
                 历史
               </span>
               <div className="flex items-center gap-2.5">
@@ -761,7 +761,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                   type="button"
                   onClick={clearTape}
                   disabled={tape.length === 0}
-                  className="inline-flex items-center gap-1 text-[11.5px] text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors"
+                  className="inline-flex items-center gap-1 text-[11.5px] text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white disabled:opacity-35 disabled:pointer-events-none transition-colors"
                 >
                   <Trash2 className="w-3 h-3" />
                   <span>清空</span>
@@ -769,7 +769,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowTapeOverlay(false)}
-                  className="text-[11.5px] text-[#0891B2] dark:text-[#22D3EE] font-medium"
+                  className="text-[11.5px] text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] font-medium"
                 >
                   返回
                 </button>
@@ -777,7 +777,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
             </div>
             <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
               {tape.length === 0 ? (
-                <div className="h-full flex items-center justify-center text-[12px] text-neutral-400 dark:text-neutral-500">
+                <div className="h-full flex items-center justify-center text-[12px] text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                   暂无
                 </div>
               ) : (
@@ -790,12 +790,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                       setExpression(entry.expression)
                       setShowTapeOverlay(false)
                     }}
-                    className="w-full text-right px-3 py-2 rounded-lg bg-neutral-50/80 hover:bg-neutral-100 border border-neutral-200/80 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:border-white/[0.07] transition-colors"
+                    className="w-full text-right px-3 py-2 rounded-lg bg-[var(--ui-background)]/80 hover:bg-[var(--ui-surface-tinted)] border border-[var(--ui-border-subtle)]/80 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:border-white/[0.07] transition-colors"
                   >
-                    <div className="font-mono text-[12px] text-neutral-500 dark:text-neutral-400 truncate tabular-nums">
+                    <div className="font-mono text-[12px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] truncate tabular-nums">
                       {entry.expression}
                     </div>
-                    <div className="font-mono text-[15.5px] font-semibold text-neutral-900 dark:text-neutral-100 tabular-nums">
+                    <div className="font-mono text-[15.5px] font-semibold text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)] tabular-nums">
                       = {entry.result}
                     </div>
                   </button>
@@ -808,9 +808,9 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
 
       {/* Right Calculation Tape Panel (Standalone Single View) */}
       {!embedded && (
-        <Card.Root className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full p-0 rounded-xl bg-white border border-neutral-200/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:border-white/[0.08] dark:shadow-none overflow-hidden">
-          <div className="h-10 px-3.5 shrink-0 border-b border-neutral-200/80 bg-neutral-50/75 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between">
-            <span className="text-[12px] font-medium text-neutral-500 dark:text-neutral-400">
+        <Card.Root className="@md:col-span-4 flex flex-col min-w-0 min-h-[180px] @md:min-h-0 h-full p-0 rounded-xl bg-white border border-[var(--ui-border-subtle)]/90 shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:border-white/[0.08] dark:shadow-none overflow-hidden">
+          <div className="h-10 px-3.5 shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/75 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex items-center justify-between">
+            <span className="text-[12px] font-medium text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)]">
               历史
             </span>
             <Button
@@ -818,7 +818,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
               variant="ghost"
               onPress={clearTape}
               isDisabled={tape.length === 0}
-              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-neutral-400 hover:text-neutral-950 dark:text-neutral-500 dark:hover:text-white"
+              className="h-6 px-2 gap-1 rounded-md text-[11.5px] font-medium text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-placeholder)] dark:hover:text-white"
             >
               <Trash2 className="w-3 h-3" />
               <span>清空</span>
@@ -828,7 +828,7 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
             {tape.length === 0 ? (
               <div className="h-full flex items-center justify-center py-12">
-                <span className="text-[12px] text-neutral-400 dark:text-neutral-500 select-none">
+                <span className="text-[12px] text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)] select-none">
                   暂无
                 </span>
               </div>
@@ -841,12 +841,12 @@ export const CalculatorTool: React.FC<CalculatorToolProps> = ({
                     setErrorMsg(null)
                     setExpression(entry.expression)
                   }}
-                  className="w-full text-right px-3 py-2 rounded-lg bg-neutral-50/80 hover:bg-neutral-100 border border-neutral-200/80 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:border-white/[0.07] transition-colors"
+                  className="w-full text-right px-3 py-2 rounded-lg bg-[var(--ui-background)]/80 hover:bg-[var(--ui-surface-tinted)] border border-[var(--ui-border-subtle)]/80 dark:bg-white/[0.03] dark:hover:bg-white/[0.06] dark:border-white/[0.07] transition-colors"
                 >
-                  <div className="font-mono text-[12px] text-neutral-500 dark:text-neutral-400 truncate tabular-nums">
+                  <div className="font-mono text-[12px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-secondary)] truncate tabular-nums">
                     {entry.expression}
                   </div>
-                  <div className="font-mono text-[16px] font-semibold text-neutral-900 dark:text-neutral-100 mt-0.5 tabular-nums">
+                  <div className="font-mono text-[16px] font-semibold text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)] mt-0.5 tabular-nums">
                     = {entry.result}
                   </div>
                 </button>

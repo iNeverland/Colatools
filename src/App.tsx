@@ -21,7 +21,6 @@ import { VideoCompressTool } from './components/tools/VideoCompressTool'
 import { VideoConvertTool } from './components/tools/VideoConvertTool'
 import { initFfmpegOnStartup } from './utils/videoCompress'
 import { LifeTimerTool } from './components/tools/LifeTimerTool'
-import { SignatureGeneratorTool } from './components/tools/SignatureGeneratorTool'
 import { useAppUpdater } from './utils/updater'
 
 type ViewMode = 'single' | 'split-2' | 'grid-4'
@@ -573,9 +572,9 @@ export default function App() {
 
   return (
     <div
-      className={`h-full w-full flex bg-[#F7F8FA] text-neutral-900 dark:bg-[#09090B] dark:text-neutral-100 overflow-hidden ${
+      className={`h-full w-full flex bg-[var(--ui-background)] text-[var(--ui-text-primary)] dark:bg-[var(--ui-background)] dark:text-[var(--ui-text-primary)] overflow-hidden ${
         isTauriWindow && !isWindowMaximized
-          ? 'rounded-xl border border-neutral-200/80 dark:border-white/[0.08]'
+          ? 'rounded-xl border border-[var(--ui-border-subtle)]/80 dark:border-white/[0.08]'
           : ''
       }`}
     >
@@ -647,7 +646,7 @@ export default function App() {
               variant="secondary"
               onPress={() => setMobileMenuOpen(false)}
               aria-label="关闭侧边栏"
-              className="m-2 h-8 w-8 rounded-lg bg-white border border-neutral-200 text-neutral-700 hover:text-neutral-950 dark:bg-[#121216] dark:border-white/[0.10] dark:text-neutral-200 dark:hover:text-white shadow"
+              className="m-2 h-8 w-8 rounded-lg bg-white border border-[var(--ui-border-subtle)] text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.10] dark:text-[var(--ui-text-secondary)] dark:hover:text-white shadow"
             >
               <X className="w-4 h-4" />
             </Button>
@@ -656,12 +655,12 @@ export default function App() {
       )}
 
       {/* Right Tool Workspace */}
-      <main className="flex-1 min-w-0 h-full flex flex-col bg-[#F7F8FA] dark:bg-[#09090B] overflow-hidden">
+      <main className="flex-1 min-w-0 h-full flex flex-col bg-[var(--ui-background)] dark:bg-[var(--ui-background)] overflow-hidden">
         {/* Minimal Top Header with Top-Right View Mode Switcher & Custom Window Controls */}
         <header
           data-tauri-drag-region
           onMouseDown={handleWindowDragMouseDown}
-          className="h-13 shrink-0 px-5 border-b border-neutral-200/80 bg-[#F7F8FA]/85 dark:border-white/[0.07] dark:bg-[#09090B]/85 backdrop-blur-md flex items-center justify-between gap-3 select-none"
+          className="h-13 shrink-0 px-5 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/85 dark:border-white/[0.07] dark:bg-[var(--ui-background)]/85 backdrop-blur-md flex items-center justify-between gap-3 select-none"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <MacTrafficLights className="md:hidden mr-1" />
@@ -671,7 +670,7 @@ export default function App() {
               variant="ghost"
               onPress={() => setMobileMenuOpen(true)}
               aria-label="打开侧边栏"
-              className="md:hidden w-8 h-8 -ml-1.5 rounded-lg text-neutral-600 hover:bg-neutral-200/70 dark:text-neutral-300 dark:hover:bg-white/[0.07]"
+              className="md:hidden w-8 h-8 -ml-1.5 rounded-lg text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface-selected)]/70 dark:text-[var(--ui-text-placeholder)] dark:hover:bg-white/[0.07]"
             >
               <Menu className="w-4 h-4" />
             </Button>
@@ -680,12 +679,12 @@ export default function App() {
               className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
                 activeTool
                   ? activeTool.accentClass
-                  : 'bg-neutral-100 text-neutral-600 ring-1 ring-neutral-200 dark:bg-white/[0.05] dark:text-neutral-400 dark:ring-white/[0.08]'
+                  : 'bg-[var(--ui-surface-tinted)] text-[var(--ui-text-secondary)] ring-1 ring-neutral-200 dark:bg-white/[0.05] dark:text-[var(--ui-text-secondary)] dark:ring-white/[0.08]'
               }`}
             >
               <ActiveIcon className="w-4 h-4" />
             </span>
-            <h1 className="text-[14px] font-medium tracking-tight text-neutral-900 dark:text-neutral-100 truncate">
+            <h1 className="text-[14px] font-medium tracking-tight text-[var(--ui-text-primary)] dark:text-[var(--ui-text-primary)] truncate">
               {viewMode === 'single'
                 ? (activeTool?.name ?? '翻译')
                 : `窗格 ${safeActiveIdx + 1} · ${activeTool ? activeTool.name : '空'}`}
@@ -701,7 +700,7 @@ export default function App() {
             >
               <Tabs.List
                 aria-label="布局"
-                className="inline-flex items-center p-0.5 rounded-lg bg-neutral-200/65 border border-neutral-200/90 dark:bg-[#121216] dark:border-white/[0.07] gap-0.5"
+                className="inline-flex items-center p-0.5 rounded-lg bg-[var(--ui-surface-selected)]/65 border border-[var(--ui-border-subtle)]/90 dark:bg-[var(--ui-surface-tinted)] dark:border-white/[0.07] gap-0.5"
               >
                 {VIEW_OPTIONS.map((option) => {
                   const OptionIcon = option.icon
@@ -710,11 +709,11 @@ export default function App() {
                       key={option.id}
                       id={option.id}
                       aria-label={option.label}
-                      className="relative z-10 inline-flex items-center gap-1.5 w-auto whitespace-nowrap shrink-0 h-6 px-2.5 rounded-md text-[12px] font-medium text-neutral-600 hover:text-neutral-950 data-[selected=true]:text-neutral-950 dark:text-neutral-400 dark:hover:text-neutral-100 dark:data-[selected=true]:text-white transition-colors"
+                      className="relative z-10 inline-flex items-center gap-1.5 w-auto whitespace-nowrap shrink-0 h-6 px-2.5 rounded-md text-[12px] font-medium text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] data-[selected=true]:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)] dark:hover:text-[var(--ui-text-primary)] dark:data-[selected=true]:text-[var(--ui-text-primary)] transition-colors"
                     >
                       <OptionIcon className="w-3.5 h-3.5 relative z-10" />
                       <span className="hidden sm:inline relative z-10">{option.label}</span>
-                      <Tabs.Indicator className="rounded-md bg-white shadow-2xs dark:bg-white/[0.12]" />
+                      <Tabs.Indicator className="rounded-md bg-[var(--ui-surface-selected)] shadow-2xs dark:bg-[var(--ui-surface-selected)]" />
                     </Tabs.Tab>
                   )
                 })}
@@ -771,15 +770,15 @@ export default function App() {
                                   ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
-                                        ? 'bg-neutral-900/[0.015] border-neutral-400 ring-1 ring-[#0891B2]/20 dark:bg-white/[0.015] dark:border-white/25 dark:ring-[#22D3EE]/20'
-                                        : 'bg-white/60 border-neutral-200 hover:border-neutral-400 dark:bg-[#111115]/60 dark:border-white/[0.10] dark:hover:border-white/[0.20]'
+                                        ? 'bg-neutral-900/[0.015] border-[var(--ui-border-control)] ring-1 ring-[var(--ui-action-focus)]/20 dark:bg-white/[0.015] dark:border-white/25 dark:ring-[var(--ui-action-focus)]/20'
+                                        : 'bg-white/60 border-[var(--ui-border-subtle)] hover:border-[var(--ui-border-control)] dark:bg-[var(--ui-surface-card)]/60 dark:border-white/[0.10] dark:hover:border-white/[0.20]'
                                     }`
-                              : `bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[#111115] dark:shadow-none ${
+                              : `bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:shadow-none ${
                                   isDragHovered && draggingTool
                                     ? draggingTool.theme.dropHoveredOccupied
                                     : isFocused && paneTool
                                       ? paneTool.theme.paneFocused
-                                      : 'border-neutral-200/90 hover:border-neutral-300 dark:border-white/[0.08] dark:hover:border-white/[0.15]'
+                                      : 'border-[var(--ui-border-subtle)]/90 hover:border-[var(--ui-border-control)] dark:border-white/[0.08] dark:hover:border-white/[0.15]'
                                 }`
                           }`
                         : 'flex flex-col min-h-0 h-full'
@@ -787,7 +786,7 @@ export default function App() {
                 >
                   {/* Per-Pane Compact Header Bar (only when pane has a tool in Dual & Quad modes) */}
                   {isMulti && !isEmpty && paneTool && (
-                    <div className="h-8 px-2.5 shrink-0 border-b border-neutral-200/80 bg-neutral-50/70 dark:border-white/[0.07] dark:bg-[#0D0D10] flex items-center justify-between gap-2 select-none">
+                    <div className="h-8 px-2.5 shrink-0 border-b border-[var(--ui-border-subtle)]/80 bg-[var(--ui-background)]/70 dark:border-white/[0.07] dark:bg-[var(--ui-sidebar)] flex items-center justify-between gap-2 select-none">
                       <div className="flex items-center gap-1.5 min-w-0">
                         {(() => {
                           const PaneIcon = paneTool.icon
@@ -799,7 +798,7 @@ export default function App() {
                             </span>
                           )
                         })()}
-                        <span className="text-[12px] font-medium text-neutral-800 dark:text-neutral-200 truncate">
+                        <span className="text-[12px] font-medium text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)] truncate">
                           {paneTool.name}
                         </span>
                       </div>
@@ -812,7 +811,7 @@ export default function App() {
                             variant="ghost"
                             onPress={() => handleExpandPaneToSingle(idx)}
                             aria-label="展开"
-                            className="w-6 h-6 min-w-6 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+                            className="w-6 h-6 min-w-6 rounded-md text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.07]"
                           >
                             <Maximize2 className="w-3 h-3" />
                           </Button>
@@ -830,7 +829,7 @@ export default function App() {
                               updatePaneTool(idx, null)
                             }}
                             aria-label="关闭"
-                            className="w-6 h-6 min-w-6 rounded-md text-neutral-500 hover:text-neutral-950 hover:bg-neutral-200/60 dark:text-neutral-400 dark:hover:text-white dark:hover:bg-white/[0.07]"
+                            className="w-6 h-6 min-w-6 rounded-md text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.07]"
                           >
                             <X className="w-3 h-3" />
                           </Button>
@@ -862,8 +861,8 @@ export default function App() {
                           <span
                             className={`text-[12.5px] font-medium transition-colors ${
                               isDragHovered
-                                ? 'text-neutral-950 dark:text-white'
-                                : 'text-neutral-600 dark:text-neutral-400'
+                                ? 'text-[var(--ui-text-primary)] dark:text-white'
+                                : 'text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-secondary)]'
                             }`}
                           >
                             {isDragHovered ? `松开打开「${draggingTool.name}」` : draggingTool.name}
@@ -872,7 +871,7 @@ export default function App() {
                       ) : (
                         <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none">
                           <AppLogo size={36} className="rounded-lg mb-2.5 opacity-80" />
-                          <span className="text-[12px] text-neutral-500 dark:text-neutral-500">
+                          <span className="text-[12px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-placeholder)]">
                             选择或拖入工具
                           </span>
                         </div>
@@ -922,11 +921,6 @@ export default function App() {
                         embedded={isMulti}
                         onEnterFloatingCapsule={() => void enterFloatingCapsule()}
                       />
-                    ) : toolId === 'signature-generator' ? (
-                      <SignatureGeneratorTool
-                        compact={isCompact}
-                        embedded={isMulti}
-                      />
                     ) : (
                       <FramesToMsTool
                         compact={isCompact}
@@ -948,7 +942,7 @@ export default function App() {
           style={{
             transform: `translate3d(${dragCoordsRef.current.x}px, ${dragCoordsRef.current.y}px, 0) translate(-50%, -50%)`,
           }}
-          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-neutral-200 dark:bg-[#18181C]/95 dark:border-white/[0.16] shadow-xl backdrop-blur-md"
+          className="fixed left-0 top-0 z-50 pointer-events-none select-none will-change-transform flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/95 border border-[var(--ui-border-subtle)] dark:bg-[var(--ui-surface-card)]/95 dark:border-white/[0.16] shadow-xl backdrop-blur-md"
         >
           {(() => {
             const GhostIcon = draggingTool.icon
@@ -960,7 +954,7 @@ export default function App() {
               </span>
             )
           })()}
-          <span className="text-[13px] font-medium text-neutral-900 dark:text-white">
+          <span className="text-[13px] font-medium text-[var(--ui-text-primary)] dark:text-white">
             {draggingTool.name}
           </span>
         </div>

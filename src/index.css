@@ -10,31 +10,98 @@
   --font-mono:
     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-  --color-obsidian: #0F1115;
-  --color-brand-cyan: #06B6D4;
-  --color-brand-coral: #F43F5E;
-  --color-ink-muted: #8695AC;
+  --color-obsidian: #1D1D1C;
+}
+
+@theme inline {
+  --color-brand-clay: var(--ui-action-primary);
+  --color-brand-coral: var(--ui-status-error);
+  --color-ink-muted: var(--ui-text-placeholder);
+  --color-ui-focus: var(--ui-action-focus);
+  --color-ui-surface-selected: var(--ui-surface-selected);
+  --color-ui-text-primary: var(--ui-text-primary);
+  --color-ui-text-secondary: var(--ui-text-secondary);
 }
 
 @layer base {
   :root,
   [data-theme='light'] {
-    --accent: #0891b2;
-    --accent-foreground: #ffffff;
-    --focus: #0891b2;
-    --background: #f7f8fa;
-    --surface: #ffffff;
-    --surface-secondary: #f1f3f6;
+    --ui-background: #F8F8F6;
+    --ui-sidebar: #F3F3F0;
+    --ui-surface-card: #FFFFFF;
+    --ui-surface-output: #FAFAF8;
+    --ui-surface-tinted: #F5F4F1;
+    --ui-surface-selected: #ECEBE7;
+    --ui-border-subtle: #E3E1DC;
+    --ui-border-control: #89847B;
+    --ui-text-primary: #292823;
+    --ui-text-secondary: #5B5852;
+    --ui-text-placeholder: #6D695F;
+    --ui-text-disabled: #706A60;
+    --ui-action-primary: #895432;
+    --ui-action-hover: #784924;
+    --ui-action-glow: rgba(137, 84, 50, 0.8);
+    --ui-action-focus: #9A6445;
+    --ui-action-surface: #F5E8DC;
+    --ui-action-pressed: #F0DDCB;
+    --ui-action-wash: #F8EEE4;
+    --ui-action-on-primary: #784924;
+    --ui-action-disabled: #EFEDEA;
+    --ui-status-success: #5B5852;
+    --ui-state-bg-success: #F5F4F1;
+    --ui-status-warning: #765522;
+    --ui-state-bg-warning: #FAF5EA;
+    --ui-status-error: #8B493B;
+    --ui-state-bg-error: #FBF1EE;
+    --ui-status-info: #5B5852;
+    --ui-state-bg-info: #F5F4F1;
+
+    --accent: var(--ui-action-surface);
+    --accent-foreground: var(--ui-action-on-primary);
+    --focus: var(--ui-action-focus);
+    --background: var(--ui-background);
+    --surface: var(--ui-surface-card);
+    --surface-secondary: var(--ui-surface-tinted);
   }
 
   html.dark,
   [data-theme='dark'] {
-    --accent: #22d3ee;
-    --accent-foreground: #09090b;
-    --focus: #22d3ee;
-    --background: #09090b;
-    --surface: #111115;
-    --surface-secondary: #16161b;
+    --ui-background: #1D1D1C;
+    --ui-sidebar: #222220;
+    --ui-surface-card: #292927;
+    --ui-surface-output: #252524;
+    --ui-surface-tinted: #302F2C;
+    --ui-surface-selected: #373632;
+    --ui-border-subtle: #41403C;
+    --ui-border-control: #807C75;
+    --ui-text-primary: #F1EFEB;
+    --ui-text-secondary: #C1BDB5;
+    --ui-text-placeholder: #A9A49A;
+    --ui-text-disabled: #A29C91;
+    --ui-action-primary: #DAB392;
+    --ui-action-hover: #EAD1BA;
+    --ui-action-glow: rgba(218, 179, 146, 0.8);
+    --ui-action-focus: #C6A185;
+    --ui-action-surface: #4B3D32;
+    --ui-action-pressed: #584638;
+    --ui-action-wash: #35302C;
+    --ui-action-on-primary: #EAD1BA;
+    --ui-action-disabled: #353430;
+    --ui-status-success: #C1BDB5;
+    --ui-state-bg-success: #302F2C;
+    --ui-status-warning: #E0CA9F;
+    --ui-state-bg-warning: #363128;
+    --ui-status-error: #E4B4A8;
+    --ui-state-bg-error: #382D29;
+    --ui-status-info: #C1BDB5;
+    --ui-state-bg-info: #302F2C;
+
+    --accent: var(--ui-action-surface);
+    --accent-foreground: var(--ui-action-on-primary);
+    --focus: var(--ui-action-focus);
+    --background: var(--ui-background);
+    --surface: var(--ui-surface-card);
+    --surface-secondary: var(--ui-surface-tinted);
   }
 
   html,
@@ -43,8 +110,8 @@
     height: 100%;
     overflow: hidden;
     color-scheme: light;
-    background-color: #F7F8FA;
-    color: #111113;
+    background-color: var(--ui-background);
+    color: var(--ui-text-primary);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -64,16 +131,13 @@
   html.dark body,
   html.dark #root {
     color-scheme: dark;
-    background-color: #09090B;
-    color: #F4F4F5;
+    background-color: var(--ui-background);
+    color: var(--ui-text-primary);
   }
 
   html.capsule-mini,
   html.capsule-mini body,
-  html.capsule-mini #root,
-  html.tauri-rounded,
-  html.tauri-rounded body,
-  html.tauri-rounded #root {
+  html.capsule-mini #root {
     background-color: transparent !important;
   }
 
@@ -83,13 +147,13 @@
 
   button:focus-visible,
   select:focus-visible {
-    outline: 1.5px solid #0891B2;
+    outline: 2px solid var(--ui-action-focus);
     outline-offset: 1px;
   }
 
   html.dark button:focus-visible,
   html.dark select:focus-visible {
-    outline: 1.5px solid #22D3EE;
+    outline: 2px solid var(--ui-action-focus);
   }
 }
 
@@ -104,18 +168,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(24, 24, 27, 0.16);
+  background: color-mix(in srgb, var(--ui-text-primary) 16%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(8, 145, 178, 0.45);
+  background: color-mix(in srgb, var(--ui-action-primary) 45%, transparent);
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--ui-text-primary) 14%, transparent);
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.42);
+  background: color-mix(in srgb, var(--ui-action-primary) 42%, transparent);
 }
