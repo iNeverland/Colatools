@@ -28,19 +28,13 @@ import {
 import { compressTaskStore } from '../../utils/tinypngStores'
 import { saveFile } from '../../utils/saveFile'
 import { saveZip } from '../../utils/zip'
+import { useFileDrop } from '../../utils/useFileDrop'
 import { TinypngKeyBar } from './TinypngKeyBar'
 
 interface ImageCompressToolProps {
   compact?: boolean
   embedded?: boolean
   isActivePane?: boolean
-}
-
-const CHECKERBOARD_STYLE: React.CSSProperties = {
-  backgroundImage:
-    'linear-gradient(45deg, rgba(161,161,170,0.16) 25%, transparent 25%), linear-gradient(-45deg, rgba(161,161,170,0.16) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(161,161,170,0.16) 75%), linear-gradient(-45deg, transparent 75%, rgba(161,161,170,0.16) 75%)',
-  backgroundSize: '16px 16px',
-  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0px',
 }
 
 export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
@@ -71,13 +65,11 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
   const [keepOriginalName, setKeepOriginalName] = useState<boolean>(() =>
     getStoredKeepOriginalName()
   )
-  const [isDraggingFile, setIsDraggingFile] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [compareItemId, setCompareItemId] = useState<string | null>(null)
   const [compareSplit, setCompareSplit] = useState<number>(50)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const dragDepthRef = useRef<number>(0)
 
   const enqueueFiles = useCallback((rawFiles: FileList | File[]) => {
     const started = compressTaskStore.enqueueFiles(rawFiles, () => ({}))
@@ -191,36 +183,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
     }
   }
 
-  const handleDragEnter = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    dragDepthRef.current += 1
-    setIsDraggingFile(true)
-  }
-
-  const handleDragOver = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'copy'
-  }
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
-    if (dragDepthRef.current === 0) {
-      setIsDraggingFile(false)
-    }
-  }
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    dragDepthRef.current = 0
-    setIsDraggingFile(false)
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      enqueueFiles(e.dataTransfer.files)
-    }
-  }
+  const { isDraggingFile, dropHandlers } = useFileDrop(enqueueFiles)
 
   const stats = useMemo(() => {
     let doneCount = 0
@@ -261,10 +224,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
   return (
     <div
       className="h-full min-h-0 flex flex-col"
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...dropHandlers}
     >
       <Card.Root
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
@@ -536,9 +496,8 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                           }
                         }}
                         disabled={!isDone}
-                        style={CHECKERBOARD_STYLE}
                         title={isDone ? '对比' : item.name}
-                        className={`relative shrink-0 rounded-lg overflow-hidden border border-[var(--ui-border-subtle)] dark:border-white/[0.10] flex items-center justify-center ${
+                        className={`image-checkerboard relative shrink-0 rounded-lg overflow-hidden border border-[var(--ui-border-subtle)] dark:border-white/[0.10] flex items-center justify-center ${
                           compact ? 'w-9 h-9' : 'w-11 h-11'
                         } ${isDone ? 'cursor-pointer hover:ring-2 hover:ring-[var(--ui-action-primary)]/40 dark:hover:ring-[var(--ui-action-primary)]/40' : 'cursor-default'}`}
                       >
@@ -713,8 +672,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
             </div>
 
             <div
-              style={CHECKERBOARD_STYLE}
-              className="relative flex-1 min-h-[320px] max-h-[65vh] flex items-center justify-center overflow-hidden select-none p-4"
+              className="image-checkerboard relative flex-1 min-h-[320px] max-h-[65vh] flex items-center justify-center overflow-hidden select-none p-4"
             >
               <div className="relative inline-block max-w-full max-h-full">
                 {/* Compressed (Right / Base Layer) */}

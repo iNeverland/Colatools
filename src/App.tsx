@@ -571,6 +571,30 @@ export default function App() {
     )
   }
 
+  const sidebarProps = {
+    tools: orderedTools,
+    activeToolId,
+    onSelectTool: handleSelectTool,
+    pinnedIds,
+    onTogglePin: handleTogglePin,
+    searchQuery,
+    onSearchChange: setSearchQuery,
+    isMultiView: viewMode !== 'single',
+    draggingToolId,
+    sidebarDropTarget,
+    onToolPointerDown: handleToolPointerDown,
+    theme,
+    onToggleTheme: handleToggleTheme,
+    appVersion,
+    updateVersion,
+    isChecking,
+    checkStatus,
+    isUpdating,
+    updateProgress,
+    onCheckUpdate: () => void checkForUpdate(),
+    onInstallUpdate: () => void installUpdate(),
+  } satisfies React.ComponentProps<typeof Sidebar>
+
   return (
     <div
       className={`h-full w-full flex bg-[var(--ui-background)] text-[var(--ui-text-primary)] dark:bg-[var(--ui-background)] dark:text-[var(--ui-text-primary)] overflow-hidden ${
@@ -582,31 +606,11 @@ export default function App() {
       {/* Permanent Left Vertical Sidebar on Desktop */}
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
-          tools={orderedTools}
-          activeToolId={activeToolId}
-          onSelectTool={handleSelectTool}
-          pinnedIds={pinnedIds}
-          onTogglePin={handleTogglePin}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
+          {...sidebarProps}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
           width={sidebarWidth}
           onResizeWidth={handleResizeSidebarWidth}
-          isMultiView={viewMode !== 'single'}
-          draggingToolId={draggingToolId}
-          sidebarDropTarget={sidebarDropTarget}
-          onToolPointerDown={handleToolPointerDown}
-          theme={theme}
-          onToggleTheme={handleToggleTheme}
-          appVersion={appVersion}
-          updateVersion={updateVersion}
-          isChecking={isChecking}
-          checkStatus={checkStatus}
-          isUpdating={isUpdating}
-          updateProgress={updateProgress}
-          onCheckUpdate={() => void checkForUpdate()}
-          onInstallUpdate={() => void installUpdate()}
         />
       </div>
 
@@ -618,29 +622,7 @@ export default function App() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 h-full flex">
-            <Sidebar
-              tools={orderedTools}
-              activeToolId={activeToolId}
-              onSelectTool={handleSelectTool}
-              pinnedIds={pinnedIds}
-              onTogglePin={handleTogglePin}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              isMultiView={viewMode !== 'single'}
-              draggingToolId={draggingToolId}
-              sidebarDropTarget={sidebarDropTarget}
-              onToolPointerDown={handleToolPointerDown}
-              theme={theme}
-              onToggleTheme={handleToggleTheme}
-              appVersion={appVersion}
-              updateVersion={updateVersion}
-              isChecking={isChecking}
-              checkStatus={checkStatus}
-              isUpdating={isUpdating}
-              updateProgress={updateProgress}
-              onCheckUpdate={() => void checkForUpdate()}
-              onInstallUpdate={() => void installUpdate()}
-            />
+            <Sidebar {...sidebarProps} />
             <Button
               isIconOnly
               size="sm"

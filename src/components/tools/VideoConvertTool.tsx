@@ -44,6 +44,7 @@ import {
   videoConvertTaskStore,
   type VideoConvertTaskItem,
 } from '../../utils/videoTaskStore'
+import { useFileDrop } from '../../utils/useFileDrop'
 import { FfmpegConfigBar } from './FfmpegConfigBar'
 
 interface VideoConvertToolProps {
@@ -83,7 +84,6 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
   } = useLocalFfmpeg()
 
   const [showFfmpegPanel, setShowFfmpegPanel] = useState<boolean>(false)
-  const [isDraggingFile, setIsDraggingFile] = useState<boolean>(false)
   const [savingId, setSavingId] = useState<string | null>(null)
   const [previewState, setPreviewState] = useState<{
     item: VideoConvertTaskItem
@@ -93,7 +93,6 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
   const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const dragDepthRef = useRef<number>(0)
   const mountedRef = useRef<boolean>(true)
   const ffmpegAvailableRef = useRef<boolean>(false)
 
@@ -264,36 +263,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
     }
   }
 
-  const handleDragEnter = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    dragDepthRef.current += 1
-    setIsDraggingFile(true)
-  }
-
-  const handleDragOver = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    e.dataTransfer.dropEffect = 'copy'
-  }
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    if (!e.dataTransfer.types.includes('Files')) return
-    e.preventDefault()
-    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1)
-    if (dragDepthRef.current === 0) {
-      setIsDraggingFile(false)
-    }
-  }
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    dragDepthRef.current = 0
-    setIsDraggingFile(false)
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      enqueueFiles(e.dataTransfer.files)
-    }
-  }
+  const { isDraggingFile, dropHandlers } = useFileDrop(enqueueFiles)
 
   const currentOpt = getConvertOption(targetFormat)
 
@@ -328,10 +298,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
   return (
     <div
       className="h-full min-h-0 flex flex-col"
-      onDragEnter={handleDragEnter}
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...dropHandlers}
     >
       <Card.Root
         className={`relative flex-1 min-h-0 flex flex-col overflow-hidden p-0 ${
