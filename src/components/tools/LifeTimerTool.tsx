@@ -754,19 +754,27 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                 ref={trackRef}
                 role="slider"
                 tabIndex={0}
-                aria-label="生活计时器时间轨道，支持拖拽、滚轮和左右方向键，双击恢复真实时间"
+                aria-label={
+                  effectiveMinimized
+                    ? '生活计时器时间轨道，支持滚轮和左右方向键，双击恢复真实时间'
+                    : '生活计时器时间轨道，支持拖拽、滚轮和左右方向键，双击恢复真实时间'
+                }
                 aria-valuemin={0}
                 aria-valuemax={TRACK_WIDTH}
                 aria-valuenow={Math.round(uiState.lensX)}
-                onPointerDown={handlePointerDown}
-                onPointerMove={handlePointerMove}
+                onPointerDown={effectiveMinimized ? undefined : handlePointerDown}
+                onPointerMove={effectiveMinimized ? undefined : handlePointerMove}
                 onPointerUp={handlePointerUp}
                 onPointerCancel={handlePointerUp}
                 onDoubleClick={syncToRealtime}
                 onWheel={handleWheel}
                 onKeyDown={handleKeyDown}
                 className={`relative w-full aspect-[176/50] rounded-full overflow-hidden bg-[#0E1016] shadow-[inset_0_4px_14px_rgba(0,0,0,0.85)] select-none touch-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ui-action-primary)]/70 ${
-                  dayType.isRestDay ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+                  floatingCapsule
+                    ? 'cursor-move'
+                    : effectiveMinimized || dayType.isRestDay
+                      ? 'cursor-default'
+                      : 'cursor-grab active:cursor-grabbing'
                 }`}
               >
                 {webglError ? (
@@ -787,7 +795,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                   style={{ left: `${lensLeftPercent}%` }}
                   className="pointer-events-none absolute bottom-[6%] -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[var(--ui-surface-card)]/90 border border-white/[0.22] shadow-[0_2px_8px_rgba(0,0,0,0.75)] backdrop-blur-xs"
                 >
-                  <span className="block font-mono font-semibold text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
+                  <span className="block font-mono font-semibold text-[var(--ui-text-primary)] dark:text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
                     {uiState.timeStr}
                   </span>
                 </div>
@@ -799,7 +807,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                     style={{ left: `${((uiState.lensX + TRACK_WIDTH) / TRACK_WIDTH) * 100}%` }}
                     className="pointer-events-none absolute bottom-[6%] -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[var(--ui-surface-card)]/90 border border-white/[0.22] shadow-[0_2px_8px_rgba(0,0,0,0.75)] backdrop-blur-xs"
                   >
-                    <span className="block font-mono font-semibold text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
+                    <span className="block font-mono font-semibold text-[var(--ui-text-primary)] dark:text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
                       {uiState.timeStr}
                     </span>
                   </div>
@@ -810,7 +818,7 @@ export const LifeTimerTool: React.FC<LifeTimerToolProps> = ({
                     style={{ left: `${((uiState.lensX - TRACK_WIDTH) / TRACK_WIDTH) * 100}%` }}
                     className="pointer-events-none absolute bottom-[6%] -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-[var(--ui-surface-card)]/90 border border-white/[0.22] shadow-[0_2px_8px_rgba(0,0,0,0.75)] backdrop-blur-xs"
                   >
-                    <span className="block font-mono font-semibold text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
+                    <span className="block font-mono font-semibold text-[var(--ui-text-primary)] dark:text-white tabular-nums text-[10px] sm:text-[12px] leading-none tracking-wider">
                       {uiState.timeStr}
                     </span>
                   </div>

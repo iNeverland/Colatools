@@ -8,6 +8,10 @@
     <title>Cola tools</title>
     <!-- figma:head-end -->
     <script>
+      if ('__TAURI_INTERNALS__' in window) {
+        document.documentElement.classList.add('tauri-rounded');
+      }
+
       try {
         var t = localStorage.getItem('prism-tools-theme');
         var isDark = t !== 'light';

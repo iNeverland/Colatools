@@ -9,6 +9,7 @@ import {
   MacTrafficLights,
   WindowControls,
   handleWindowDragMouseDown,
+  isMacOS,
   isTauriWindowAvailable,
 } from './components/WindowControls'
 import { TranslatorTool } from './components/tools/TranslatorTool'
@@ -513,7 +514,7 @@ export default function App() {
     try {
       const win = getCurrentWindow()
       await win.setAlwaysOnTop(false)
-      await win.setShadow(true)
+      await win.setShadow(isMacOS())
       await win.setResizable(true)
       await win.setMinSize(new LogicalSize(720, 540))
       const prev = prevWindowBoundsRef.current
