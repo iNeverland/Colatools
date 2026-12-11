@@ -26,7 +26,8 @@ import {
   useTinypngConfig,
 } from '../../utils/tinypng'
 import { compressTaskStore } from '../../utils/tinypngStores'
-import { createZipBlob } from '../../utils/zip'
+import { saveFile } from '../../utils/saveFile'
+import { saveZip } from '../../utils/zip'
 import { TinypngKeyBar } from './TinypngKeyBar'
 
 interface ImageCompressToolProps {
@@ -71,7 +72,7 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
     getStoredKeepOriginalName()
   )
   const [isDraggingFile, setIsDraggingFile] = useState(false)
-  const [isZipping, setIsZipping] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [compareItemId, setCompareItemId] = useState<string | null>(null)
   const [compareSplit, setCompareSplit] = useState<number>(50)
 
@@ -167,48 +168,26 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
     compressTaskStore.clearAll()
   }
 
-  const triggerDownload = (url: string, filename: string) => {
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-  }
+  const handleDownload = async (selection: typeof items) => {
+    if (isSaving) return
+    const files = selection.flatMap((item) => {
+      if (item.status !== 'done' || !item.resultBlob) return []
+      return [{ name: buildDownloadFileName(item.name, keepOriginalName), blob: item.resultBlob }]
+    })
+    if (files.length === 0) return
 
-  const handleDownloadSingle = (
-    item: (typeof items)[number]
-  ) => {
-    if (!item.resultUrl) return
-    triggerDownload(item.resultUrl, buildDownloadFileName(item.name, keepOriginalName))
-  }
-
-  const handleDownloadAll = async () => {
-    const doneItems = items.filter((item) => item.status === 'done' && item.resultBlob)
-    if (doneItems.length === 0) return
-
-    if (doneItems.length === 1) {
-      handleDownloadSingle(doneItems[0])
-      return
-    }
-
-    setIsZipping(true)
+    setIsSaving(true)
     try {
-      const entries = await Promise.all(
-        doneItems.map(async (item) => {
-          const buf = await item.resultBlob!.arrayBuffer()
-          return {
-            name: buildDownloadFileName(item.name, keepOriginalName),
-            data: new Uint8Array(buf),
-          }
-        })
-      )
-      const zipBlob = createZipBlob(entries)
-      const zipUrl = URL.createObjectURL(zipBlob)
-      triggerDownload(zipUrl, 'tinypng-compressed.zip')
-      window.setTimeout(() => URL.revokeObjectURL(zipUrl), 10_000)
+      if (files.length === 1) {
+        const { name, blob } = files[0]
+        await saveFile(name, blob.type, () => blob.stream())
+      } else {
+        await saveZip('tinypng-compressed.zip', files)
+      }
+    } catch (err) {
+      compressTaskStore.setNoticeMsg(err instanceof Error ? err.message : '保存文件失败')
     } finally {
-      setIsZipping(false)
+      setIsSaving(false)
     }
   }
 
@@ -342,11 +321,11 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
               <Button
                 size="sm"
                 variant="secondary"
-                onPress={() => void handleDownloadAll()}
-                isDisabled={isZipping}
+                onPress={() => void handleDownload(items)}
+                isDisabled={isSaving}
                 className="h-8 px-3 rounded-lg text-[12px] font-medium shrink-0"
               >
-                {isZipping ? (
+                {isSaving ? (
                   <Spinner size="sm" color="current" />
                 ) : stats.doneCount > 1 ? (
                   <Archive className="w-3.5 h-3.5" />
@@ -635,9 +614,10 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDownloadSingle(item)}
-                            title="下载"
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
+                            onClick={() => void handleDownload([item])}
+                            disabled={isSaving}
+                            title="选择保存位置"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
                           >
                             <Download className="w-3.5 h-3.5" />
                             <span>下载</span>
@@ -713,8 +693,10 @@ export const ImageCompressTool: React.FC<ImageCompressToolProps> = ({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => handleDownloadSingle(compareItem)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] transition-colors"
+                  onClick={() => void handleDownload([compareItem])}
+                  disabled={isSaving}
+                  title="选择保存位置"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>下载</span>

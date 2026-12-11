@@ -1,3 +1,5 @@
+import { saveFile } from './saveFile'
+
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256)
   for (let i = 0; i < 256; i++) {
@@ -133,4 +135,14 @@ export function createZipBlob(entries: ZipEntryInput[]): Blob {
   )
 
   return new Blob(blobParts, { type: 'application/zip' })
+}
+
+export function saveZip(filename: string, files: { name: string; blob: Blob }[]): Promise<void> {
+  return saveFile(filename, 'application/zip', async () => {
+    const entries = await Promise.all(files.map(async ({ name, blob }) => ({
+      name,
+      data: new Uint8Array(await blob.arrayBuffer()),
+    })))
+    return createZipBlob(entries).stream()
+  })
 }

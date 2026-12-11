@@ -29,11 +29,14 @@ import {
   VIDEO_FILE_ACCEPT,
   VIDEO_PRESET_OPTIONS,
   buildCompressedVideoName,
+  cleanupVideoTemp,
   formatDuration,
+  getStoredCustomFfmpegPath,
   getStoredStripAudio,
   getStoredVideoPreset,
   loadCompressedVideoPreviewUrl,
   revealSavedVideoFile,
+  runVideoCompressionJob,
   saveCompressedVideo,
   setStoredStripAudio,
   setStoredVideoPreset,
@@ -81,6 +84,7 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
     item: VideoTaskItem
     url: string
     revokeOnClose: boolean
+    temporaryOutputId?: string
   } | null>(null)
   const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null)
 
@@ -108,6 +112,9 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
     return () => {
       if (previewState?.revokeOnClose) {
         URL.revokeObjectURL(previewState.url)
+      }
+      if (previewState?.temporaryOutputId) {
+        void cleanupVideoTemp({ outputId: previewState.temporaryOutputId })
       }
     }
   }, [previewState])
@@ -182,10 +189,10 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
   }
 
   const handleSaveItem = async (item: VideoTaskItem) => {
-    if (!item.outputId) return
+    if (!item.outputId || savingId) return
     setSavingId(item.id)
     try {
-      const suggested = buildCompressedVideoName(item.name, item.options.preset)
+      const suggested = buildCompressedVideoName(item.name, item.options.preset, item.outputFormat)
       const savedPath = await saveCompressedVideo(item.outputId, suggested)
       if (savedPath) {
         videoTaskStore.markSavedPath(item.id, savedPath)
@@ -212,15 +219,37 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
   }
 
   const handleOpenPreview = async (item: VideoTaskItem) => {
-    if (!item.outputId || item.outputSize === undefined) return
+    if (!item.outputId || item.outputSize === undefined || loadingPreviewId) return
     setLoadingPreviewId(item.id)
+    const previewJobId = item.outputFormat === 'mov'
+      ? `preview-${Date.now()}-${Math.random().toString(36).slice(2)}`
+      : undefined
+    let temporaryOutputId: string | undefined
     try {
+      let outputId = item.outputId
+      let outputSize = item.outputSize
+      let outputFormat = item.outputFormat
+      if (previewJobId) {
+        const preview = await runVideoCompressionJob({
+          jobId: previewJobId,
+          previewForOutputId: item.outputId,
+          preset: 'compact',
+          stripAudio: item.options.stripAudio,
+          customFfmpegPath: getStoredCustomFfmpegPath(),
+        })
+        temporaryOutputId = preview.outputId
+        outputId = preview.outputId
+        outputSize = preview.outputSize
+        outputFormat = preview.outputFormat
+      }
+      if (!mountedRef.current) return
       const loaded = await loadCompressedVideoPreviewUrl(
-        item.outputId,
-        item.outputSize,
-        'video/mp4'
+        outputId,
+        outputSize,
+        outputFormat === 'webm' ? 'video/webm' : 'video/mp4'
       )
-      if (!mountedRef.current) {
+      const currentItem = videoTaskStore.getSnapshot().items.find((entry) => entry.id === item.id)
+      if (!mountedRef.current || currentItem?.outputId !== item.outputId) {
         if (loaded.revokeOnClose) URL.revokeObjectURL(loaded.url)
         return
       }
@@ -228,12 +257,17 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
         item,
         url: loaded.url,
         revokeOnClose: loaded.revokeOnClose,
+        temporaryOutputId,
       })
+      temporaryOutputId = undefined
     } catch (err) {
-      videoTaskStore.setNoticeMsg(
-        err instanceof Error ? err.message : '加载视频预览失败'
-      )
+      if (mountedRef.current) {
+        videoTaskStore.setNoticeMsg(err instanceof Error ? err.message : '加载视频预览失败')
+      }
     } finally {
+      if (previewJobId) {
+        void cleanupVideoTemp({ jobId: previewJobId, outputId: temporaryOutputId })
+      }
       if (mountedRef.current) {
         setLoadingPreviewId(null)
       }
@@ -628,6 +662,11 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                                 >
                                   {formatSizeDeltaPercent(item.originalSize, item.outputSize)}
                                 </span>
+                                {(item.outputFormat === 'mov' || item.outputFormat === 'webm') && (
+                                  <span className="text-[var(--ui-text-secondary)]">
+                                    {item.outputFormat === 'mov' ? 'MOV' : 'WebM'} · 保留透明
+                                  </span>
+                                )}
                               </>
                             ) : isUploading ? (
                               <span className="text-[var(--ui-action-primary)] dark:text-[var(--ui-action-primary)] font-mono">
@@ -659,7 +698,7 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                             <button
                               type="button"
                               onClick={() => handleOpenPreview(item)}
-                              disabled={loadingPreviewId === item.id}
+                              disabled={loadingPreviewId !== null}
                               title="预览"
                               className="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11.5px] font-medium text-[var(--ui-text-secondary)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-placeholder)] dark:hover:text-white dark:hover:bg-white/[0.07] disabled:opacity-50 transition-colors"
                             >
@@ -671,32 +710,31 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                               <span>预览</span>
                             </button>
 
-                            {item.savedPath && isTauri() ? (
+                            {item.savedPath && isTauri() && (
                               <button
                                 type="button"
                                 onClick={() => handleRevealSaved(item.savedPath!)}
                                 title={item.savedPath}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-white transition-colors"
+                                aria-label="打开保存位置"
+                                className="inline-flex items-center p-1.5 rounded-md text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface-selected)]/60 dark:hover:bg-white/[0.07] transition-colors"
                               >
                                 <FolderOpen className="w-3.5 h-3.5" />
-                                <span>位置</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleSaveItem(item)}
-                                disabled={savingId === item.id}
-                                title={isTauri() ? '保存到下载' : '下载'}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
-                              >
-                                {savingId === item.id ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Download className="w-3.5 h-3.5" />
-                                )}
-                                <span>{isTauri() ? '保存' : '下载'}</span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => handleSaveItem(item)}
+                              disabled={savingId !== null}
+                              title="选择保存位置"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
+                            >
+                              {savingId === item.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )}
+                              <span>{isTauri() ? '另存为' : '下载'}</span>
+                            </button>
                             <CheckCircle2 className="w-4 h-4 text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] ml-0.5 hidden md:block" />
                           </>
                         )}
@@ -770,7 +808,8 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                 <span className="text-[13.5px] font-semibold text-[var(--ui-text-primary)] dark:text-white truncate">
                   {buildCompressedVideoName(
                     previewState.item.name,
-                    previewState.item.options.preset
+                    previewState.item.options.preset,
+                    previewState.item.outputFormat
                   )}
                 </span>
                 {previewState.item.outputSize !== undefined && (
@@ -802,6 +841,9 @@ export const VideoCompressTool: React.FC<VideoCompressToolProps> = ({
                 controls
                 autoPlay
                 className="max-w-full max-h-[68vh] rounded-lg"
+                style={previewState.item.outputFormat === 'mov' || previewState.item.outputFormat === 'webm' ? {
+                  background: 'repeating-conic-gradient(#c5c7ca 0% 25%, #eceef0 0% 50%) center / 20px 20px',
+                } : undefined}
               />
             </div>
           </div>

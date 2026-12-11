@@ -202,7 +202,7 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
   }
 
   const handleSaveItem = async (item: VideoConvertTaskItem) => {
-    if (!item.outputId) return
+    if (!item.outputId || savingId) return
     setSavingId(item.id)
     try {
       const suggested = buildConvertedVideoName(
@@ -689,32 +689,31 @@ export const VideoConvertTool: React.FC<VideoConvertToolProps> = ({
                               </button>
                             )}
 
-                            {item.savedPath && isTauri() ? (
+                            {item.savedPath && isTauri() && (
                               <button
                                 type="button"
                                 onClick={() => handleRevealSaved(item.savedPath!)}
                                 title={item.savedPath}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-white transition-colors"
+                                aria-label="打开保存位置"
+                                className="inline-flex items-center p-1.5 rounded-md text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface-selected)]/60 dark:hover:bg-white/[0.07] transition-colors"
                               >
                                 <FolderOpen className="w-3.5 h-3.5" />
-                                <span>位置</span>
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => handleSaveItem(item)}
-                                disabled={savingId === item.id}
-                                title={isTauri() ? '保存到下载' : '下载'}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
-                              >
-                                {savingId === item.id ? (
-                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                ) : (
-                                  <Download className="w-3.5 h-3.5" />
-                                )}
-                                <span>{isTauri() ? '保存' : '下载'}</span>
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => handleSaveItem(item)}
+                              disabled={savingId !== null}
+                              title="选择保存位置"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11.5px] font-medium bg-[var(--ui-action-surface)] hover:bg-[var(--ui-action-pressed)] text-[var(--ui-action-on-primary)] dark:bg-[var(--ui-action-surface)] dark:hover:bg-[var(--ui-action-pressed)] dark:text-[var(--ui-action-on-primary)] disabled:opacity-50 transition-colors"
+                            >
+                              {savingId === item.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <Download className="w-3.5 h-3.5" />
+                              )}
+                              <span>{isTauri() ? '另存为' : '下载'}</span>
+                            </button>
                             <CheckCircle2 className="w-4 h-4 text-[var(--ui-status-success)] dark:text-[var(--ui-status-success)] ml-0.5 hidden md:block" />
                           </>
                         )}

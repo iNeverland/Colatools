@@ -31,6 +31,7 @@ export interface MediaTaskRecord<TOptions> {
   speed: string | null
   uploadId?: string
   outputId?: string
+  outputFormat?: VideoConvertFormat
   outputSize?: number
   width?: number
   height?: number
@@ -188,6 +189,7 @@ function createMediaTaskStore<TOptions>(config: {
             status: 'done',
             progress: 100,
             outputId: result.outputId,
+            outputFormat: result.outputFormat,
             outputSize: result.outputSize,
             width: result.width,
             height: result.height,
@@ -329,6 +331,7 @@ function createMediaTaskStore<TOptions>(config: {
             progress: 0,
             speed: null,
             outputId: undefined,
+            outputFormat: undefined,
             outputSize: undefined,
             savedPath: undefined,
             errorMsg: undefined,

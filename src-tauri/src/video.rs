@@ -7,7 +7,9 @@ use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::ipc::{InvokeBody, Request, Response};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State, WebviewWindow};
+
+use crate::file_export::save_existing_file;
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
@@ -81,6 +83,7 @@ pub struct VideoProgressPayload {
 #[serde(rename_all = "camelCase")]
 pub struct VideoCompressResult {
   pub output_id: String,
+  pub output_format: String,
   pub output_size: u64,
   pub width: u32,
   pub height: u32,
@@ -101,9 +104,17 @@ struct FfprobeOutput {
 struct FfprobeStream {
   codec_type: Option<String>,
   codec_name: Option<String>,
+  pix_fmt: Option<String>,
+  tags: Option<HashMap<String, String>>,
+  disposition: Option<FfprobeDisposition>,
   width: Option<u32>,
   height: Option<u32>,
   duration: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct FfprobeDisposition {
+  attached_pic: Option<u8>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -118,6 +129,67 @@ struct ProbeInfo {
   video_codec: Option<String>,
   audio_codec: Option<String>,
   has_audio: bool,
+  video_alpha: Option<VideoAlpha>,
+}
+
+#[derive(Clone, Copy, Default)]
+struct VideoAlpha {
+  present: bool,
+  decoder: Option<&'static str>,
+}
+
+fn is_alpha_pixel_format(format: &str) -> bool {
+  matches!(format, "argb" | "abgr" | "ayuv" | "vuya" | "uyva" | "ya8" | "pal8")
+    || ["yuva", "gbrap", "rgba", "bgra", "ayuv64", "ya16", "yaf"]
+      .iter()
+      .any(|prefix| format.starts_with(*prefix))
+}
+
+fn video_alpha(codec: &str, pixel_format_has_alpha: bool, alpha_mode: bool) -> VideoAlpha {
+  // FFmpeg's native VP8/VP9 decoders can report only the color planes of WebM.
+  let decoder = match (codec, alpha_mode) {
+    ("vp8", true) => Some("libvpx"),
+    ("vp9", true) => Some("libvpx-vp9"),
+    _ => None,
+  };
+  VideoAlpha {
+    present: pixel_format_has_alpha || decoder.is_some(),
+    decoder,
+  }
+}
+
+fn probe_alpha_with_ffmpeg(ffmpeg_path: &Path, input_path: &Path) -> VideoAlpha {
+  // A custom FFmpeg installation may provide the encoder without ffprobe.
+  let Ok(output) = new_command(ffmpeg_path)
+    .args(["-hide_banner", "-nostdin", "-i"])
+    .arg(input_path)
+    .output()
+  else {
+    return VideoAlpha::default();
+  };
+  let stderr = String::from_utf8_lossy(&output.stderr);
+  let mut lines = stderr.lines().map(str::trim);
+  let Some(description) = lines.find_map(|line| {
+    if line.starts_with("Stream #") && !line.contains("(attached pic)") {
+      line
+        .split_once(": Video: ")
+        .map(|(_, description)| description)
+    } else {
+      None
+    }
+  }) else {
+    return VideoAlpha::default();
+  };
+  let mut tokens = description.split(|c: char| !c.is_ascii_alphanumeric());
+  let codec = tokens.next().unwrap_or_default();
+  let alpha_mode = lines
+    .take_while(|line| !line.starts_with("Stream #"))
+    .any(|line| {
+      line.split_once(':').is_some_and(|(key, value)| {
+        key.trim().eq_ignore_ascii_case("alpha_mode") && value.trim() == "1"
+      })
+    });
+  video_alpha(codec, tokens.any(is_alpha_pixel_format), alpha_mode)
 }
 
 fn candidate_binaries(bin_name: &str, custom_ffmpeg_path: Option<&str>) -> Vec<PathBuf> {
@@ -212,6 +284,7 @@ fn probe_video(ffprobe_path: Option<&Path>, input_path: &Path) -> ProbeInfo {
     video_codec: None,
     audio_codec: None,
     has_audio: false,
+    video_alpha: None,
   };
 
   let Some(probe_bin) = ffprobe_path else {
@@ -251,13 +324,28 @@ fn probe_video(ffprobe_path: Option<&Path>, input_path: &Path) -> ProbeInfo {
   let mut video_codec = None;
   let mut audio_codec = None;
   let mut has_audio = false;
+  let mut alpha = None;
 
   if let Some(streams) = parsed.and_then(|p| p.streams) {
     for stream in streams {
       match stream.codec_type.as_deref() {
-        Some("video") if video_codec.is_none() => {
+        Some("video") if video_codec.is_none()
+          && stream.disposition.as_ref().and_then(|d| d.attached_pic) != Some(1) =>
+        {
           width = stream.width.unwrap_or(0);
           height = stream.height.unwrap_or(0);
+          let alpha_mode = stream.tags.as_ref().is_some_and(|tags| {
+            tags.iter().any(|(key, value)| {
+              key.eq_ignore_ascii_case("alpha_mode") && value == "1"
+            })
+          });
+          if stream.pix_fmt.is_some() || alpha_mode {
+            alpha = Some(video_alpha(
+              stream.codec_name.as_deref().unwrap_or_default(),
+              stream.pix_fmt.as_deref().is_some_and(is_alpha_pixel_format),
+              alpha_mode,
+            ));
+          }
           video_codec = stream.codec_name;
           if duration_sec <= 0.0 {
             if let Some(d) = stream
@@ -286,6 +374,7 @@ fn probe_video(ffprobe_path: Option<&Path>, input_path: &Path) -> ProbeInfo {
     video_codec,
     audio_codec,
     has_audio,
+    video_alpha: alpha,
   }
 }
 
@@ -303,45 +392,6 @@ fn sanitize_ext(file_name: &str) -> String {
   } else {
     ext
   }
-}
-
-fn sanitize_filename(name: &str) -> String {
-  let filtered: String = name
-    .chars()
-    .map(|c| match c {
-      '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
-      _ => c,
-    })
-    .collect();
-  let trimmed = filtered.trim();
-  if trimmed.is_empty() {
-    "output.mp4".to_string()
-  } else {
-    trimmed.to_string()
-  }
-}
-
-fn deduplicate_target_path(dir: &Path, filename: &str) -> PathBuf {
-  let candidate = dir.join(filename);
-  if !candidate.exists() {
-    return candidate;
-  }
-  let stem = Path::new(filename)
-    .file_stem()
-    .and_then(|s| s.to_str())
-    .unwrap_or("video");
-  let ext = Path::new(filename)
-    .extension()
-    .and_then(|s| s.to_str())
-    .unwrap_or("mp4");
-
-  for idx in 1..=9999 {
-    let next = dir.join(format!("{stem} ({idx}).{ext}"));
-    if !next.exists() {
-      return next;
-    }
-  }
-  dir.join(format!("{}-{}.{}", stem, next_id("v"), ext))
 }
 
 fn run_ffmpeg_with_progress(
@@ -496,6 +546,11 @@ fn run_ffmpeg_with_progress(
 
   Ok(VideoCompressResult {
     output_id: output_id.to_string(),
+    output_format: output_path
+      .extension()
+      .and_then(|ext| ext.to_str())
+      .unwrap_or_default()
+      .to_string(),
     output_size,
     width: if out_probe.width > 0 { out_probe.width } else { input_probe.width },
     height: if out_probe.height > 0 { out_probe.height } else { input_probe.height },
@@ -730,18 +785,28 @@ pub async fn video_compress_start(
   app: AppHandle,
   state: State<'_, VideoState>,
   job_id: String,
-  upload_id: String,
+  upload_id: Option<String>,
+  preview_for_output_id: Option<String>,
   preset: String,
   strip_audio: bool,
   custom_ffmpeg_path: Option<String>,
 ) -> Result<VideoCompressResult, String> {
-  let input_path = {
+  let input_path = if let Some(output_id) = &preview_for_output_id {
+    state
+      .outputs
+      .lock()
+      .map_err(|_| "VideoState 锁定失败".to_string())?
+      .get(output_id)
+      .cloned()
+      .ok_or_else(|| "找不到待预览的视频文件".to_string())?
+  } else {
     let uploads = state
       .uploads
       .lock()
       .map_err(|_| "VideoState 锁定失败".to_string())?;
-    uploads
-      .get(&upload_id)
+    upload_id
+      .as_ref()
+      .and_then(|id| uploads.get(id))
       .cloned()
       .ok_or_else(|| "未找到待压缩的视频文件".to_string())?
   };
@@ -749,91 +814,107 @@ pub async fn video_compress_start(
   let dir = video_temp_dir();
   fs::create_dir_all(&dir).map_err(|e| format!("创建临时输出目录失败: {e}"))?;
   let output_id = next_id("out");
-  let output_path = dir.join(format!("{output_id}.mp4"));
 
   let app_clone = app.clone();
-  let output_path_clone = output_path.clone();
-  let output_id_clone = output_id.clone();
 
-  let run_res = tauri::async_runtime::spawn_blocking(move || -> Result<VideoCompressResult, String> {
+  let (result, output_path) = tauri::async_runtime::spawn_blocking(move || {
     let custom_ref = custom_ffmpeg_path.as_deref();
     let (ffmpeg_path, _) = find_working_binary("ffmpeg", custom_ref)
       .ok_or_else(|| "未找到 FFmpeg，请先安装 FFmpeg 或在设置中指定可执行文件路径".to_string())?;
     let ffprobe_path = find_working_binary("ffprobe", custom_ref).map(|(p, _)| p);
 
     let input_probe = probe_video(ffprobe_path.as_deref(), &input_path);
+    let alpha = input_probe
+      .video_alpha
+      .unwrap_or_else(|| probe_alpha_with_ffmpeg(&ffmpeg_path, &input_path));
+    let keep_mov = alpha.present
+      && preview_for_output_id.is_none()
+      && input_path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("mov"));
+    let ext = match (keep_mov, alpha.present) {
+      (true, _) => "mov",
+      (_, true) => "webm",
+      _ => "mp4",
+    };
+    let output_path = dir.join(format!("{output_id}.{ext}"));
 
-    let (vf_filter, crf, encode_preset, audio_bitrate) = match preset.as_str() {
-      "high" => ("pad=ceil(iw/2)*2:ceil(ih/2)*2", "21", "medium", "192k"),
+    let (scale, crf, prores_quality, encode_preset, audio_bitrate) = match preset.as_str() {
+      "high" => ("", "21", "4", "medium", "192k"),
       "compact" => (
-        "scale='if(gte(iw,ih),min(iw,1280),-2)':'if(gte(iw,ih),-2,min(ih,1280))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "scale='if(gte(iw,ih),min(iw,1280),-2)':'if(gte(iw,ih),-2,min(ih,1280))'",
         "31",
+        "12",
         "slow",
         "96k",
       ),
       _ => (
-        "scale='if(gte(iw,ih),min(iw,1920),-2)':'if(gte(iw,ih),-2,min(ih,1920))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+        "scale='if(gte(iw,ih),min(iw,1920),-2)':'if(gte(iw,ih),-2,min(ih,1920))'",
         "26",
+        "8",
         "medium",
         "128k",
       ),
     };
+    let pad = "pad=ceil(iw/2)*2:ceil(ih/2)*2";
+    let resize = if scale.is_empty() { pad.to_string() } else { format!("{scale},{pad}") };
 
-    let mut args = vec![
-      "-y".to_string(),
-      "-i".to_string(),
-      input_path.to_string_lossy().to_string(),
-      "-vf".to_string(),
-      vf_filter.to_string(),
-      "-c:v".to_string(),
-      "libx264".to_string(),
-      "-crf".to_string(),
-      crf.to_string(),
-      "-preset".to_string(),
-      encode_preset.to_string(),
-      "-pix_fmt".to_string(),
-      "yuv420p".to_string(),
-      "-movflags".to_string(),
-      "+faststart".to_string(),
-    ];
+    let mut args = vec!["-y".to_string()];
+    if let Some(decoder) = alpha.decoder {
+      args.extend(["-c:v", decoder].map(str::to_string));
+    }
+    args.extend(["-i".to_string(), input_path.to_string_lossy().into_owned()]);
+    if alpha.present {
+      args.extend(["-map", "0:V:0", "-map", "0:a:0?"].map(str::to_string));
+    }
+    if keep_mov {
+      args.extend([
+        "-c:v", "prores_ks", "-profile:v", "4444", "-qscale:v", prores_quality,
+        "-pix_fmt", "yuva444p10le", "-alpha_bits", "16", "-movflags", "+faststart",
+      ].map(str::to_string));
+      if !scale.is_empty() {
+        args.extend(["-vf", scale].map(str::to_string));
+      }
+    } else if alpha.present {
+      args.extend(["-vf".to_string(), format!("format=yuva420p,{resize}:color=black@0")]);
+      args.extend([
+        "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", crf,
+        "-deadline", "good", "-cpu-used", "2", "-pix_fmt", "yuva420p",
+      ].map(str::to_string));
+    } else {
+      args.extend([
+        "-vf", &resize, "-c:v", "libx264", "-crf", crf, "-preset", encode_preset,
+        "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+      ].map(str::to_string));
+    }
 
     if strip_audio {
       args.push("-an".to_string());
     } else {
-      args.extend([
-        "-c:a".to_string(),
-        "aac".to_string(),
-        "-b:a".to_string(),
-        audio_bitrate.to_string(),
-      ]);
+      let audio_encoder = if ext == "webm" { "libopus" } else { "aac" };
+      args.extend(["-c:a", audio_encoder, "-b:a", audio_bitrate].map(str::to_string));
     }
 
-    run_ffmpeg_with_progress(
+    let result = run_ffmpeg_with_progress(
       &app_clone,
       &job_id,
       &ffmpeg_path,
       ffprobe_path.as_deref(),
       &args,
-      &output_id_clone,
-      &output_path_clone,
+      &output_id,
+      &output_path,
       &input_probe,
       false,
-    )
+    )?;
+    Ok::<_, String>((result, output_path))
   })
   .await
-  .map_err(|e| format!("执行视频压缩任务失败: {e}"))?;
+  .map_err(|e| format!("执行视频压缩任务失败: {e}"))??;
 
-  match run_res {
-    Ok(res) => {
-      let mut outputs = state
-        .outputs
-        .lock()
-        .map_err(|_| "VideoState 锁定失败".to_string())?;
-      outputs.insert(res.output_id.clone(), output_path);
-      Ok(res)
-    }
-    Err(err) => Err(err),
-  }
+  let mut outputs = state
+    .outputs
+    .lock()
+    .map_err(|_| "VideoState 锁定失败".to_string())?;
+  outputs.insert(result.output_id.clone(), output_path);
+  Ok(result)
 }
 
 #[tauri::command]
@@ -1020,12 +1101,12 @@ pub async fn video_convert_start(
 }
 
 #[tauri::command]
-pub fn video_save_to_downloads(
-  app: AppHandle,
+pub async fn video_save_output(
+  window: WebviewWindow,
   state: State<'_, VideoState>,
   output_id: String,
   suggested_name: String,
-) -> Result<String, String> {
+) -> Result<Option<String>, String> {
   let output_path = {
     let outputs = state
       .outputs
@@ -1041,22 +1122,17 @@ pub fn video_save_to_downloads(
     return Err("输出临时文件已不存在".to_string());
   }
 
-  let download_dir = app
-    .path()
-    .download_dir()
-    .map_err(|e| format!("获取系统下载目录失败: {e}"))?;
-  fs::create_dir_all(&download_dir).map_err(|e| format!("创建下载目录失败: {e}"))?;
+  let saved_path = tauri::async_runtime::spawn_blocking(move || {
+    save_existing_file(&window, &output_path, &suggested_name)
+  })
+  .await
+  .map_err(|e| format!("执行保存任务失败: {e}"))??;
 
-  let safe_name = sanitize_filename(&suggested_name);
-  let target_path = deduplicate_target_path(&download_dir, &safe_name);
-  fs::copy(&output_path, &target_path).map_err(|e| format!("保存文件到下载目录失败: {e}"))?;
-
-  let saved_str = target_path.to_string_lossy().to_string();
-  if let Ok(mut saved) = state.saved_paths.lock() {
-    saved.insert(saved_str.clone());
+  if let (Some(path), Ok(mut saved)) = (&saved_path, state.saved_paths.lock()) {
+    saved.insert(path.clone());
   }
 
-  Ok(saved_str)
+  Ok(saved_path)
 }
 
 #[tauri::command]

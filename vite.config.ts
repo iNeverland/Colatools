@@ -4,9 +4,10 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
+import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 
 import siteConfiguration from './.figma/make/site.json'
+import type { VideoCompressResult, VideoConvertFormat } from './src/utils/videoCompress'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -677,16 +678,7 @@ function localVideoDevProxy(): Plugin {
       progress: number
       speed: string | null
       child?: ChildProcess
-      result?: {
-        outputId: string
-        outputSize: number
-        width: number
-        height: number
-        durationSec: number
-        inputWidth: number
-        inputHeight: number
-        inputCodec: string | null
-      }
+      result?: VideoCompressResult
       error?: string
     }
   >()
@@ -721,10 +713,45 @@ function localVideoDevProxy(): Plugin {
     return null
   }
 
+  function isAlphaPixelFormat(format: string) {
+    return /^(argb|abgr|ayuv|vuya|uyva|ya8|pal8)$/.test(format) ||
+      /^(yuva|gbrap|rgba|bgra|ayuv64|ya16|yaf)/.test(format)
+  }
+
+  function videoAlpha(codec: string | undefined, pixelFormatHasAlpha: boolean, alphaMode: boolean) {
+    // The native VP8/VP9 decoders can ignore WebM's separate alpha plane.
+    let decoder: string | undefined
+    if (alphaMode && codec === 'vp8') decoder = 'libvpx'
+    if (alphaMode && codec === 'vp9') decoder = 'libvpx-vp9'
+    return { present: pixelFormatHasAlpha || Boolean(decoder), decoder }
+  }
+
+  function probeAlphaWithFfmpeg(ffmpegBin: string, filePath: string) {
+    const { stderr } = spawnSync(ffmpegBin, ['-hide_banner', '-nostdin', '-i', filePath], { encoding: 'utf8' })
+    const lines = (stderr ?? '').split(/\r?\n/).map((line) => line.trim())
+    const index = lines.findIndex((line) =>
+      line.startsWith('Stream #') && line.includes(': Video: ') && !line.includes('(attached pic)')
+    )
+    if (index < 0) return { present: false, decoder: undefined }
+
+    const [codec, ...tokens] = lines[index].split(': Video: ')[1].split(/[^a-z0-9]+/i)
+    const nextStream = lines.findIndex((line, offset) => offset > index && line.startsWith('Stream #'))
+    const alphaMode = lines.slice(index + 1, nextStream < 0 ? undefined : nextStream)
+      .some((line) => /^alpha_mode\s*:\s*1$/i.test(line))
+    return videoAlpha(codec, tokens.some(isAlphaPixelFormat), alphaMode)
+  }
+
   function probeVideo(ffprobeBin: string | null, filePath: string) {
-    if (!ffprobeBin) {
-      return { durationSec: 0, width: 0, height: 0, codec: null as string | null }
+    const empty = {
+      durationSec: 0,
+      width: 0,
+      height: 0,
+      codec: null,
+      audioCodec: null,
+      hasAudio: false,
+      alpha: undefined,
     }
+    if (!ffprobeBin) return empty
     try {
       const raw = execFileSync(
         ffprobeBin,
@@ -736,6 +763,9 @@ function localVideoDevProxy(): Plugin {
         streams?: Array<{
           codec_type?: string
           codec_name?: string
+          pix_fmt?: string
+          tags?: Record<string, string>
+          disposition?: { attached_pic?: number }
           width?: number
           height?: number
           duration?: string
@@ -743,8 +773,11 @@ function localVideoDevProxy(): Plugin {
       }
       let durationSec = Number(parsed.format?.duration || 0)
       if (!Number.isFinite(durationSec) || durationSec < 0) durationSec = 0
-      const videoStream = parsed.streams?.find((s) => s.codec_type === 'video')
+      const videoStream = parsed.streams?.find((s) => s.codec_type === 'video' && s.disposition?.attached_pic !== 1)
       const audioStream = parsed.streams?.find((s) => s.codec_type === 'audio')
+      const pixelFormat = videoStream?.pix_fmt
+      const alphaMode = Object.entries(videoStream?.tags ?? {})
+        .some(([key, value]) => key.toLowerCase() === 'alpha_mode' && value === '1')
       if (durationSec <= 0 && videoStream?.duration) {
         const sd = Number(videoStream.duration)
         if (Number.isFinite(sd) && sd > 0) durationSec = sd
@@ -756,16 +789,12 @@ function localVideoDevProxy(): Plugin {
         codec: videoStream?.codec_name || null,
         audioCodec: audioStream?.codec_name || null,
         hasAudio: Boolean(audioStream),
+        alpha: pixelFormat || alphaMode
+          ? videoAlpha(videoStream?.codec_name, isAlphaPixelFormat(pixelFormat ?? ''), alphaMode)
+          : undefined,
       }
     } catch {
-      return {
-        durationSec: 0,
-        width: 0,
-        height: 0,
-        codec: null as string | null,
-        audioCodec: null as string | null,
-        hasAudio: false,
-      }
+      return empty
     }
   }
 
@@ -776,6 +805,7 @@ function localVideoDevProxy(): Plugin {
     args: string[]
     outputId: string
     outputPath: string
+    outputFormat: VideoConvertFormat
     inputProbe: ReturnType<typeof probeVideo>
     usedRemux: boolean
   }) {
@@ -790,19 +820,7 @@ function localVideoDevProxy(): Plugin {
       progress: 0,
       speed: null as string | null,
       child,
-      result: undefined as
-        | {
-            outputId: string
-            outputSize: number
-            width: number
-            height: number
-            durationSec: number
-            inputWidth: number
-            inputHeight: number
-            inputCodec: string | null
-            usedRemux: boolean
-          }
-        | undefined,
+      result: undefined as VideoCompressResult | undefined,
       error: undefined as string | undefined,
     }
     jobs.set(params.jobId, jobState)
@@ -847,6 +865,7 @@ function localVideoDevProxy(): Plugin {
         jobState.progress = 100
         jobState.result = {
           outputId: params.outputId,
+          outputFormat: params.outputFormat,
           outputSize,
           width: outProbe.width || params.inputProbe.width,
           height: outProbe.height || params.inputProbe.height,
@@ -1074,17 +1093,22 @@ function localVideoDevProxy(): Plugin {
           try {
             const body = await readJsonBody<{
               jobId: string
-              uploadId: string
+              uploadId?: string
+              previewForOutputId?: string
               preset: 'high' | 'balanced' | 'compact'
               stripAudio: boolean
               customFfmpegPath?: string
             }>(req)
 
-            const inputPath = uploads.get(body.uploadId)
+            const inputPath = body.previewForOutputId
+              ? outputs.get(body.previewForOutputId)
+              : uploads.get(body.uploadId ?? '')
             if (!inputPath || !fs.existsSync(inputPath)) {
               res.statusCode = 400
               res.setHeader('Content-Type', 'application/json')
-              res.end(JSON.stringify({ message: '未找到待压缩的视频文件' }))
+              res.end(JSON.stringify({ message: body.previewForOutputId
+                ? '找不到待预览的视频文件'
+                : '未找到待压缩的视频文件' }))
               return
             }
 
@@ -1097,49 +1121,68 @@ function localVideoDevProxy(): Plugin {
             }
             const ffprobeFound = findBinary('ffprobe', body.customFfmpegPath)
             const inputProbe = probeVideo(ffprobeFound?.bin || null, inputPath)
+            const alpha = inputProbe.alpha ?? probeAlphaWithFfmpeg(ffmpegFound.bin, inputPath)
+            const keepMov = alpha.present && !body.previewForOutputId && path.extname(inputPath).toLowerCase() === '.mov'
+            const outputFormat = keepMov ? 'mov' : alpha.present ? 'webm' : 'mp4'
 
             const outputId = `out-${Date.now()}-${seq++}`
-            const outputPath = path.join(tempRoot, `${outputId}.mp4`)
+            const outputPath = path.join(tempRoot, `${outputId}.${outputFormat}`)
 
             const presetMap = {
               high: {
-                vf: 'pad=ceil(iw/2)*2:ceil(ih/2)*2',
+                scale: '',
                 crf: '21',
+                proresQuality: '4',
                 preset: 'medium',
                 audioBitrate: '192k',
               },
               balanced: {
-                vf: "scale='if(gte(iw,ih),min(iw,1920),-2)':'if(gte(iw,ih),-2,min(ih,1920))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                scale: "scale='if(gte(iw,ih),min(iw,1920),-2)':'if(gte(iw,ih),-2,min(ih,1920))'",
                 crf: '26',
+                proresQuality: '8',
                 preset: 'medium',
                 audioBitrate: '128k',
               },
               compact: {
-                vf: "scale='if(gte(iw,ih),min(iw,1280),-2)':'if(gte(iw,ih),-2,min(ih,1280))',pad=ceil(iw/2)*2:ceil(ih/2)*2",
+                scale: "scale='if(gte(iw,ih),min(iw,1280),-2)':'if(gte(iw,ih),-2,min(ih,1280))'",
                 crf: '31',
+                proresQuality: '12',
                 preset: 'slow',
                 audioBitrate: '96k',
               },
             } as const
             const cfg = presetMap[body.preset] || presetMap.balanced
+            const pad = 'pad=ceil(iw/2)*2:ceil(ih/2)*2'
+            const resize = cfg.scale ? `${cfg.scale},${pad}` : pad
 
+            let videoArgs: string[]
+            if (keepMov) {
+              videoArgs = [
+                ...(cfg.scale ? ['-vf', cfg.scale] : []),
+                '-c:v', 'prores_ks', '-profile:v', '4444', '-qscale:v', cfg.proresQuality,
+                '-pix_fmt', 'yuva444p10le', '-alpha_bits', '16', '-movflags', '+faststart',
+              ]
+            } else if (alpha.present) {
+              videoArgs = [
+                '-vf', `format=yuva420p,${resize}:color=black@0`,
+                '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', cfg.crf,
+                '-deadline', 'good', '-cpu-used', '2', '-pix_fmt', 'yuva420p',
+              ]
+            } else {
+              videoArgs = [
+                '-vf', resize, '-c:v', 'libx264', '-crf', cfg.crf, '-preset', cfg.preset,
+                '-pix_fmt', 'yuv420p', '-movflags', '+faststart',
+              ]
+            }
+            const audioEncoder = outputFormat === 'webm' ? 'libopus' : 'aac'
             const args = [
               '-y',
+              ...(alpha.decoder ? ['-c:v', alpha.decoder] : []),
               '-i',
               inputPath,
-              '-vf',
-              cfg.vf,
-              '-c:v',
-              'libx264',
-              '-crf',
-              cfg.crf,
-              '-preset',
-              cfg.preset,
-              '-pix_fmt',
-              'yuv420p',
-              '-movflags',
-              '+faststart',
-              ...(body.stripAudio ? ['-an'] : ['-c:a', 'aac', '-b:a', cfg.audioBitrate]),
+              ...(alpha.present ? ['-map', '0:V:0', '-map', '0:a:0?'] : []),
+              ...videoArgs,
+              ...(body.stripAudio ? ['-an'] : ['-c:a', audioEncoder, '-b:a', cfg.audioBitrate]),
             ]
 
             spawnFfmpegJob({
@@ -1149,6 +1192,7 @@ function localVideoDevProxy(): Plugin {
               args,
               outputId,
               outputPath,
+              outputFormat,
               inputProbe,
               usedRemux: false,
             })
@@ -1300,6 +1344,7 @@ function localVideoDevProxy(): Plugin {
               args,
               outputId,
               outputPath,
+              outputFormat: body.targetFormat,
               inputProbe,
               usedRemux,
             })
@@ -1337,7 +1382,6 @@ function localVideoDevProxy(): Plugin {
 
         if (pathname === '/__api/video/download' && req.method === 'GET') {
           const outputId = parsed.searchParams.get('outputId') || ''
-          const filename = parsed.searchParams.get('filename') || 'compressed.mp4'
           const filePath = outputs.get(outputId)
           if (!filePath || !fs.existsSync(filePath)) {
             res.statusCode = 404
@@ -1345,6 +1389,7 @@ function localVideoDevProxy(): Plugin {
             return
           }
           const ext = path.extname(filePath).toLowerCase()
+          const filename = parsed.searchParams.get('filename') || `compressed${ext}`
           const mimeMap: Record<string, string> = {
             '.mp4': 'video/mp4',
             '.mov': 'video/quicktime',

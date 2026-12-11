@@ -1,3 +1,4 @@
+mod file_export;
 mod video;
 
 use base64::{engine::general_purpose::STANDARD as BASE64_STANDARD, Engine as _};
@@ -438,6 +439,9 @@ pub fn run() {
   let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
     if let Some(window) = app.get_webview_window("main") {
       let _ = window.unminimize();
+      if matches!(window.is_maximized(), Ok(false)) && matches!(window.is_fullscreen(), Ok(false)) {
+        let _ = window.center();
+      }
       let _ = window.show();
       let _ = window.set_focus();
     }
@@ -446,6 +450,7 @@ pub fn run() {
   builder
     .plugin(tauri_plugin_updater::Builder::new().build())
     .plugin(tauri_plugin_process::init())
+    .plugin(tauri_plugin_dialog::init())
     .manage(video::VideoState::default())
     .invoke_handler(tauri::generate_handler![
       tinypng_compress,
@@ -459,10 +464,13 @@ pub fn run() {
       video::video_upload_chunk,
       video::video_compress_start,
       video::video_convert_start,
-      video::video_save_to_downloads,
+      video::video_save_output,
       video::video_reveal_file,
       video::video_read_output_chunk,
       video::video_cleanup_task,
+      file_export::begin_file_export,
+      file_export::write_file_export,
+      file_export::finish_file_export,
     ])
     .setup(|app| {
       if cfg!(debug_assertions) {

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Cola tools",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "identifier": "com.colatools.app",
   "build": {
     "frontendDist": "../dist",
@@ -17,6 +17,7 @@
         "height": 740,
         "minWidth": 720,
         "minHeight": 540,
+        "center": true,
         "resizable": true,
         "fullscreen": false,
         "decorations": false,

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { saveFile } from './saveFile'
 
 export type VideoCompressPreset = 'high' | 'balanced' | 'compact'
 export type VideoConvertFormat = 'mp4' | 'mov' | 'mkv' | 'webm' | 'gif' | 'mp3'
@@ -25,19 +26,19 @@ export const VIDEO_PRESET_OPTIONS: VideoPresetOption[] = [
     id: 'high',
     label: '高画质',
     shortDesc: '轻度压缩',
-    detail: 'CRF 21 · 保留原分辨率 · 音频 192k，画质接近无损',
+    detail: '保留原分辨率 · 音频 192k',
   },
   {
     id: 'balanced',
     label: '均衡',
     shortDesc: '推荐',
-    detail: 'CRF 26 · 最高 1080p · 音频 128k，兼顾画质与体积',
+    detail: '长边最高 1920 像素 · 音频 128k',
   },
   {
     id: 'compact',
     label: '高压缩',
     shortDesc: '体积优先',
-    detail: 'CRF 31 · 最高 720p · 音频 96k，适合微信与网页传输',
+    detail: '长边最高 1280 像素 · 音频 96k',
   },
 ]
 
@@ -111,6 +112,7 @@ export interface VideoProgressPayload {
 
 export interface VideoCompressResult {
   outputId: string
+  outputFormat: VideoConvertFormat
   outputSize: number
   width: number
   height: number
@@ -260,12 +262,13 @@ export function formatDuration(seconds: number): string {
 
 export function buildCompressedVideoName(
   originalName: string,
-  preset: VideoCompressPreset
+  preset: VideoCompressPreset,
+  outputFormat: VideoConvertFormat = 'mp4'
 ): string {
   const dotIdx = originalName.lastIndexOf('.')
   const base = dotIdx > 0 ? originalName.slice(0, dotIdx) : originalName
   const suffix = preset === 'high' ? 'hq' : preset === 'compact' ? 'small' : 'min'
-  return `${base}-${suffix}.mp4`
+  return `${base}-${suffix}.${outputFormat}`
 }
 
 export function buildConvertedVideoName(
@@ -589,9 +592,14 @@ async function executeFfmpegJob(params: {
   }
 }
 
-export async function runVideoCompressionJob(params: {
-  jobId: string
+export async function runVideoCompressionJob(params: ({
   uploadId: string
+  previewForOutputId?: never
+} | {
+  uploadId?: never
+  previewForOutputId: string
+}) & {
+  jobId: string
   preset: VideoCompressPreset
   stripAudio: boolean
   customFfmpegPath?: string
@@ -604,7 +612,8 @@ export async function runVideoCompressionJob(params: {
     tauriCommand: 'video_compress_start',
     tauriArgs: {
       jobId: params.jobId,
-      uploadId: params.uploadId,
+      uploadId: params.uploadId ?? null,
+      previewForOutputId: params.previewForOutputId ?? null,
       preset: params.preset,
       stripAudio: params.stripAudio,
       customFfmpegPath: customPath ?? null,
@@ -613,6 +622,7 @@ export async function runVideoCompressionJob(params: {
     devBody: {
       jobId: params.jobId,
       uploadId: params.uploadId,
+      previewForOutputId: params.previewForOutputId,
       preset: params.preset,
       stripAudio: params.stripAudio,
       customFfmpegPath: customPath,
@@ -660,18 +670,20 @@ export async function saveCompressedVideo(
   suggestedName: string
 ): Promise<string | null> {
   if (isTauri()) {
-    return invoke<string>('video_save_to_downloads', {
+    return invoke<string | null>('video_save_output', {
       outputId,
       suggestedName,
     })
   }
 
-  const a = document.createElement('a')
-  a.href = `/__api/video/download?outputId=${encodeURIComponent(outputId)}&filename=${encodeURIComponent(suggestedName)}`
-  a.download = suggestedName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
+  const format = VIDEO_CONVERT_OPTIONS.find((option) =>
+    suggestedName.toLowerCase().endsWith(`.${option.id}`)
+  )
+  await saveFile(suggestedName, format?.mime ?? '', async () => {
+    const response = await fetch(`/__api/video/download?outputId=${encodeURIComponent(outputId)}&inline=1`)
+    if (!response.ok || !response.body) throw new Error('无法读取输出文件，请重新处理后再保存')
+    return response.body
+  })
   return null
 }
 
@@ -693,7 +705,7 @@ export async function loadCompressedVideoPreviewUrl(
   }
 
   if (outputSize > MAX_PREVIEW_BYTES) {
-    throw new Error('输出文件超过 250 MB，请直接保存到下载目录后使用系统播放器查看')
+    throw new Error('输出文件超过 250 MB，请保存文件后使用系统播放器查看')
   }
 
   const chunkSize = 8 * 1024 * 1024
