@@ -42,12 +42,11 @@ const MONOCHROME_ACCENT_CLASS =
   'text-[var(--ui-action-primary)] bg-[var(--ui-action-wash)] ring-1 ring-[var(--ui-action-focus)]/25 dark:text-[var(--ui-action-primary)] dark:bg-[var(--ui-action-wash)] dark:ring-[var(--ui-action-focus)]/25'
 
 const MONOCHROME_THEME: ToolTheme = {
-  paneFocused:
-    'border-[var(--ui-action-focus)] ring-2 ring-[var(--ui-action-focus)] dark:border-[var(--ui-action-focus)] dark:ring-[var(--ui-action-focus)]',
+  paneFocused: 'border-[var(--ui-action-focus)]',
   dropHoveredEmpty:
-    'border-2 border-[var(--ui-action-primary)] bg-[var(--ui-action-wash)] ring-2 ring-[var(--ui-action-focus)]/40 dark:border-[var(--ui-action-primary)] dark:bg-[var(--ui-action-wash)] dark:ring-[var(--ui-action-focus)]/40',
+    'border border-[var(--ui-action-primary)] bg-[var(--ui-action-wash)] outline outline-1 outline-[var(--ui-action-primary)]',
   dropHoveredOccupied:
-    'border-2 border-[var(--ui-action-primary)] ring-2 ring-[var(--ui-action-focus)]/40 dark:border-[var(--ui-action-primary)] dark:ring-[var(--ui-action-focus)]/40',
+    'border-[var(--ui-action-primary)] outline outline-1 outline-[var(--ui-action-primary)]',
   dropTargetEmpty:
     'border border-dashed border-[var(--ui-border-control)] bg-neutral-900/[0.02] dark:border-white/25 dark:bg-white/[0.02]',
 }

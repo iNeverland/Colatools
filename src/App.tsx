@@ -150,6 +150,9 @@ export default function App() {
     return 260
   })
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false)
+  const desktopSearchRef = useRef<HTMLInputElement>(null)
+  const mobileSearchRef = useRef<HTMLInputElement>(null)
+  const [searchTarget, setSearchTarget] = useState<'desktop' | 'mobile' | null>(null)
   const [isTauriWindow] = useState<boolean>(() => isTauriWindowAvailable())
   const [isWindowMaximized, setIsWindowMaximized] = useState<boolean>(false)
   const [isCapsuleFloating, setIsCapsuleFloating] = useState<boolean>(false)
@@ -171,6 +174,36 @@ export default function App() {
   const cleanupDragRef = useRef<(() => void) | null>(null)
 
   useEffect(() => () => cleanupDragRef.current?.(), [])
+
+  const openToolSearch = React.useCallback(() => {
+    if (window.matchMedia('(min-width: 48rem)').matches) {
+      setIsSidebarCollapsed(false)
+      setSearchTarget('desktop')
+    } else {
+      setMobileMenuOpen(true)
+      setSearchTarget('mobile')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!searchTarget) return
+    const input = searchTarget === 'desktop' ? desktopSearchRef.current : mobileSearchRef.current
+    input?.focus()
+    input?.select()
+    setSearchTarget(null)
+  }, [searchTarget])
+
+  useEffect(() => {
+    if (isCapsuleFloating) return
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        openToolSearch()
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [isCapsuleFloating, openToolSearch])
 
   useEffect(() => {
     void initFfmpegOnStartup()
@@ -579,6 +612,7 @@ export default function App() {
     onTogglePin: handleTogglePin,
     searchQuery,
     onSearchChange: setSearchQuery,
+    onOpenSearch: openToolSearch,
     isMultiView: viewMode !== 'single',
     draggingToolId,
     sidebarDropTarget,
@@ -593,7 +627,7 @@ export default function App() {
     updateProgress,
     onCheckUpdate: () => void checkForUpdate(),
     onInstallUpdate: () => void installUpdate(),
-  } satisfies React.ComponentProps<typeof Sidebar>
+  } satisfies Omit<React.ComponentProps<typeof Sidebar>, 'searchInputRef'>
 
   return (
     <div
@@ -607,6 +641,7 @@ export default function App() {
       <div className="hidden md:flex relative z-20 h-full shrink-0">
         <Sidebar
           {...sidebarProps}
+          searchInputRef={desktopSearchRef}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
           width={sidebarWidth}
@@ -622,7 +657,7 @@ export default function App() {
             onClick={() => setMobileMenuOpen(false)}
           />
           <div className="relative z-10 h-full flex">
-            <Sidebar {...sidebarProps} />
+            <Sidebar {...sidebarProps} searchInputRef={mobileSearchRef} />
             <Button
               isIconOnly
               size="sm"
@@ -740,12 +775,13 @@ export default function App() {
                 <div
                   key={`slot-${idx}-${toolId ?? 'empty'}`}
                   data-pane-idx={visible ? idx : undefined}
-                  onMouseDown={() => setActivePaneIdx(idx)}
+                  onPointerDownCapture={() => setActivePaneIdx(idx)}
+                  onFocusCapture={() => setActivePaneIdx(idx)}
                   className={
                     !visible
                       ? 'hidden'
                       : isMulti
-                        ? `flex flex-col min-h-0 h-full rounded-xl transition-all overflow-hidden ${
+                        ? `flex flex-col min-h-0 h-full rounded-xl transition-colors duration-150 overflow-hidden ${
                             isEmpty
                               ? isDragHovered && draggingTool
                                 ? draggingTool.theme.dropHoveredEmpty
@@ -753,7 +789,7 @@ export default function App() {
                                   ? draggingTool.theme.dropTargetEmpty
                                   : `border border-dashed ${
                                       isFocused
-                                        ? 'bg-neutral-900/[0.015] border-[var(--ui-border-control)] ring-1 ring-[var(--ui-action-focus)]/20 dark:bg-white/[0.015] dark:border-white/25 dark:ring-[var(--ui-action-focus)]/20'
+                                        ? 'bg-neutral-900/[0.015] border-[var(--ui-action-focus)] dark:bg-white/[0.015]'
                                         : 'bg-white/60 border-[var(--ui-border-subtle)] hover:border-[var(--ui-border-control)] dark:bg-[var(--ui-surface-card)]/60 dark:border-white/[0.10] dark:hover:border-white/[0.20]'
                                     }`
                               : `bg-white border shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:bg-[var(--ui-surface-card)] dark:shadow-none ${
@@ -793,7 +829,7 @@ export default function App() {
                             size="sm"
                             variant="ghost"
                             onPress={() => handleExpandPaneToSingle(idx)}
-                            aria-label="展开"
+                            aria-label={`展开窗格 ${idx + 1} · ${paneTool.name}`}
                             className="w-6 h-6 min-w-6 rounded-md text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.07]"
                           >
                             <Maximize2 className="w-3 h-3" />
@@ -811,7 +847,7 @@ export default function App() {
                               setActivePaneIdx(idx)
                               updatePaneTool(idx, null)
                             }}
-                            aria-label="关闭"
+                            aria-label={`关闭窗格 ${idx + 1} · ${paneTool.name}`}
                             className="w-6 h-6 min-w-6 rounded-md text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:bg-[var(--ui-surface-selected)]/60 dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:bg-white/[0.07]"
                           >
                             <X className="w-3 h-3" />
@@ -852,12 +888,17 @@ export default function App() {
                           </span>
                         </div>
                       ) : (
-                        <div className="h-full w-full flex flex-col items-center justify-center p-4 select-none">
+                        <button
+                          type="button"
+                          aria-label={`为窗格 ${idx + 1} 选择工具`}
+                          onClick={openToolSearch}
+                          className="h-full w-full flex flex-col items-center justify-center rounded-xl p-4 select-none hover:bg-[var(--ui-action-wash)]/40 transition-colors focus-visible:-outline-offset-2"
+                        >
                           <AppLogo size={36} className="rounded-lg mb-2.5 opacity-80" />
                           <span className="text-[12px] text-[var(--ui-text-placeholder)] dark:text-[var(--ui-text-placeholder)]">
                             选择或拖入工具
                           </span>
-                        </div>
+                        </button>
                       )
                     ) : toolId === 'translator' ? (
                       <TranslatorTool

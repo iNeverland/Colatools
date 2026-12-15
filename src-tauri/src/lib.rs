@@ -430,6 +430,27 @@ async fn fetch_china_holidays(year: u32) -> Result<String, String> {
   Err("无法获取中国法定节假日数据".to_string())
 }
 
+#[cfg(desktop)]
+fn center_main_window(window: &tauri::WebviewWindow) -> tauri::Result<()> {
+  let Some(monitor) = window.current_monitor()? else {
+    return window.center();
+  };
+  let size = window.outer_size()?;
+  let origin = monitor.position();
+  let screen = monitor.size();
+  let work = monitor.work_area();
+
+  // Center on the full display, shifting only as needed to clear the taskbar or dock.
+  let position = |start: i32, length: u32, extent: u32, work_start: i32, available: u32| {
+    let centered = start + (length as i32 - extent as i32) / 2;
+    centered.clamp(work_start, work_start + available.saturating_sub(extent) as i32)
+  };
+  window.set_position(tauri::PhysicalPosition::new(
+    position(origin.x, screen.width, size.width, work.position.x, work.size.width),
+    position(origin.y, screen.height, size.height, work.position.y, work.size.height),
+  ))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   video::cleanup_temp_dir_on_startup();
@@ -440,7 +461,7 @@ pub fn run() {
     if let Some(window) = app.get_webview_window("main") {
       let _ = window.unminimize();
       if matches!(window.is_maximized(), Ok(false)) && matches!(window.is_fullscreen(), Ok(false)) {
-        let _ = window.center();
+        let _ = center_main_window(&window);
       }
       let _ = window.show();
       let _ = window.set_focus();
@@ -473,6 +494,11 @@ pub fn run() {
       file_export::finish_file_export,
     ])
     .setup(|app| {
+      if let Some(window) = app.get_webview_window("main") {
+        #[cfg(desktop)]
+        let _ = center_main_window(&window);
+        window.show()?;
+      }
       if cfg!(debug_assertions) {
         app.handle().plugin(
           tauri_plugin_log::Builder::default()

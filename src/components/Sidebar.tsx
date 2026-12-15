@@ -8,13 +8,14 @@ import {
   Sun,
   Moon,
 } from 'lucide-react'
-import { Button, Kbd, SearchField, Separator, Tooltip } from '@heroui/react'
+import { Button, Kbd, SearchField, Tooltip } from '@heroui/react'
 import { ToolDefinition, ToolId } from '../types/tools'
 import type { UpdateCheckStatus } from '../utils/updater'
 import { AppLogo } from './AppLogo'
 import {
   MacTrafficLights,
   handleWindowDragMouseDown,
+  isMacOS,
   usesMacNativeTrafficLights,
 } from './WindowControls'
 
@@ -26,6 +27,8 @@ interface SidebarProps {
   onTogglePin: (id: ToolId) => void
   searchQuery: string
   onSearchChange: (q: string) => void
+  searchInputRef: React.RefObject<HTMLInputElement | null>
+  onOpenSearch: () => void
   isCollapsed?: boolean
   onToggleCollapse?: () => void
   width?: number
@@ -88,6 +91,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onTogglePin,
   searchQuery,
   onSearchChange,
+  searchInputRef,
+  onOpenSearch,
   isCollapsed = false,
   onToggleCollapse,
   width = DEFAULT_SIDEBAR_WIDTH,
@@ -110,8 +115,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const themeToggleLabel = theme === 'dark' ? '浅色模式' : '深色模式'
   const ThemeIcon = theme === 'dark' ? Sun : Moon
   const hasMacTrafficLights = usesMacNativeTrafficLights()
-  const searchInputRef = useRef<HTMLInputElement>(null)
-  const [highlightedIdx, setHighlightedIdx] = useState<number>(0)
+  const highlightedRowRef = useRef<HTMLDivElement>(null)
+  const [highlightedIdx, setHighlightedIdx] = useState(-1)
   const [isResizing, setIsResizing] = useState<boolean>(false)
 
   const clampWidth = React.useCallback((raw: number) => {
@@ -179,31 +184,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   )
 
   useEffect(() => {
-    setHighlightedIdx(0)
+    setHighlightedIdx(-1)
   }, [normalizedQuery])
 
-  // Global Cmd/Ctrl+K shortcut to focus sidebar search
   useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        if (isCollapsed && onToggleCollapse) {
-          onToggleCollapse()
-          window.setTimeout(() => {
-            searchInputRef.current?.focus()
-            searchInputRef.current?.select()
-          }, 80)
-        } else {
-          searchInputRef.current?.focus()
-          searchInputRef.current?.select()
-        }
-      }
-    }
-    window.addEventListener('keydown', handleGlobalKeyDown)
-    return () => window.removeEventListener('keydown', handleGlobalKeyDown)
-  }, [isCollapsed, onToggleCollapse])
+    highlightedRowRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [highlightedIdx, orderedTools])
 
   const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       if (orderedTools.length > 0) {
@@ -212,11 +201,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       if (orderedTools.length > 0) {
-        setHighlightedIdx((prev) => (prev - 1 + orderedTools.length) % orderedTools.length)
+        setHighlightedIdx((prev) => (prev <= 0 ? orderedTools.length - 1 : prev - 1))
       }
     } else if (e.key === 'Enter') {
-      const target = orderedTools[highlightedIdx]
+      if (highlightedIdx < 0 && !normalizedQuery) return
+      const target = orderedTools[Math.max(0, highlightedIdx)]
       if (target) {
+        e.preventDefault()
+        e.stopPropagation()
+        searchInputRef.current?.blur()
         onSelectTool(target.id)
       }
     } else if (e.key === 'Escape') {
@@ -231,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderToolRow = (tool: ToolDefinition, orderIndex: number, isPinned: boolean) => {
     const Icon = tool.icon
     const isActive = tool.id === activeToolId
-    const isKeyboardFocused = Boolean(normalizedQuery) && orderIndex === highlightedIdx
+    const isKeyboardFocused = orderIndex === highlightedIdx
     const isBeingDragged = draggingToolId === tool.id
     const group: 'pinned' | 'unpinned' = isPinned ? 'pinned' : 'unpinned'
     const dropPos =
@@ -242,6 +235,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return (
       <div
         key={tool.id}
+        ref={isKeyboardFocused ? highlightedRowRef : undefined}
         data-sidebar-tool-id={tool.id}
         data-sidebar-group={group}
         className="group relative flex items-center"
@@ -251,6 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
         <button
           type="button"
+          aria-current={isActive ? 'true' : undefined}
           onPointerDown={(e) => {
             onToolPointerDown?.(tool.id, e)
           }}
@@ -261,10 +256,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }${
             isBeingDragged ? 'opacity-50 ring-1 ring-neutral-900/30 dark:ring-white/30 ' : ''
           }${
-            isActive
-              ? 'bg-[var(--ui-surface-selected)] text-[var(--ui-text-primary)] font-medium dark:bg-[var(--ui-surface-selected)] dark:text-[var(--ui-text-primary)]'
-              : isKeyboardFocused
-                ? 'bg-[var(--ui-surface-selected)] text-[var(--ui-text-primary)] ring-2 ring-[var(--ui-action-focus)] dark:bg-[var(--ui-surface-selected)] dark:text-[var(--ui-text-primary)] dark:ring-[var(--ui-action-focus)]'
+            isKeyboardFocused
+              ? 'bg-[var(--ui-surface-selected)] text-[var(--ui-text-primary)] inset-ring inset-ring-[var(--ui-action-focus)]'
+              : isActive
+                ? 'bg-[var(--ui-surface-selected)] text-[var(--ui-text-primary)] font-medium'
                 : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface-selected)]/60 hover:text-[var(--ui-text-primary)] dark:text-[var(--ui-text-secondary)] dark:hover:bg-white/[0.05] dark:hover:text-[var(--ui-text-primary)]'
           }`}
         >
@@ -337,6 +332,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onToolPointerDown?.(tool.id, e)
             }}
             onPress={() => onSelectTool(tool.id)}
+            aria-current={isActive ? 'true' : undefined}
             aria-label={tool.name}
             className={`w-9 h-9 shrink-0 rounded-lg transition-all duration-150 touch-none ${
               draggingToolId ? 'cursor-grabbing ' : ''
@@ -418,12 +414,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               isIconOnly
               size="sm"
               variant="outline"
-              onPress={() => {
-                onToggleCollapse?.()
-                window.setTimeout(() => {
-                  searchInputRef.current?.focus()
-                }, 80)
-              }}
+              onPress={onOpenSearch}
               aria-label="搜索工具"
               className="w-9 h-9 rounded-lg bg-white border border-[var(--ui-border-subtle)]/90 text-[var(--ui-text-placeholder)] hover:text-[var(--ui-text-primary)] hover:border-[var(--ui-border-control)] dark:bg-white/[0.04] dark:border-white/[0.08] dark:text-[var(--ui-text-secondary)] dark:hover:text-white dark:hover:border-white/20"
             >
@@ -431,12 +422,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </Button>
             <Tooltip.Content placement="right" offset={10} showArrow>
               <Tooltip.Arrow />
-              搜索 (⌘K)
+              搜索 ({isMacOS() ? '⌘K' : 'Ctrl+K'})
             </Tooltip.Content>
           </Tooltip.Root>
         </div>
 
-        <Separator isDecorative className="w-6 mb-2.5 shrink-0 bg-[var(--ui-surface-selected)]/80 dark:bg-white/[0.07]" />
+        <hr aria-hidden="true" className="h-px w-6 mb-2.5 shrink-0 border-0 bg-[var(--ui-surface-selected)]/80 dark:bg-white/[0.07]" />
 
         {/* Compact Tool Icons */}
         <nav
@@ -445,7 +436,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           {allPinned.map((tool) => renderCollapsedToolIcon(tool, true))}
           {allPinned.length > 0 && allUnpinned.length > 0 && (
-            <Separator isDecorative className="w-5 my-1 shrink-0 bg-[var(--ui-surface-selected)]/80 dark:bg-white/[0.07]" />
+            <hr aria-hidden="true" className="h-px w-5 my-1 shrink-0 border-0 bg-[var(--ui-surface-selected)]/80 dark:bg-white/[0.07]" />
           )}
           {allUnpinned.map((tool) => renderCollapsedToolIcon(tool, false))}
         </nav>
@@ -525,6 +516,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <SearchField.SearchIcon className="w-3.5 h-3.5 text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)] shrink-0" />
             <SearchField.Input
               ref={searchInputRef}
+              onBlur={() => setHighlightedIdx(-1)}
               onKeyDown={handleSearchKeyDown}
               placeholder="搜索…"
               className="flex-1 min-w-0 text-[13px] bg-transparent text-[var(--ui-text-primary)] placeholder:text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-primary)] dark:placeholder:text-[var(--ui-text-placeholder)] focus:outline-none"
@@ -538,7 +530,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             ) : (
               <Kbd.Root className="pointer-events-none shrink-0 p-0 bg-transparent border-0 shadow-none text-[11px] text-[var(--ui-text-secondary)] dark:text-[var(--ui-text-placeholder)]">
                 <Kbd.Content className="inline-flex items-center gap-0.5 font-mono">
-                  <Command className="w-2.5 h-2.5" />K
+                  {isMacOS() ? <Command className="w-2.5 h-2.5" /> : 'Ctrl+'}K
                 </Kbd.Content>
               </Kbd.Root>
             )}
