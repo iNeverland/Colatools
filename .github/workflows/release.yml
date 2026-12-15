@@ -1,6 +1,8 @@
 name: Release
+run-name: ${{ github.event_name == 'workflow_dispatch' && 'Warm release caches' || format('Release {0}', github.ref_name) }}
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
@@ -14,19 +16,23 @@ concurrency:
 
 jobs:
   publish-tauri:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     strategy:
       fail-fast: false
       matrix:
         include:
           - platform: macos-latest
             rust_target: aarch64-apple-darwin
-            args: '--target aarch64-apple-darwin --bundles dmg,app'
+            target_args: '--target aarch64-apple-darwin'
+            bundles: dmg,app
           - platform: macos-latest
             rust_target: x86_64-apple-darwin
-            args: '--target x86_64-apple-darwin --bundles dmg,app'
+            target_args: '--target x86_64-apple-darwin'
+            bundles: dmg,app
           - platform: windows-latest
             rust_target: x86_64-pc-windows-msvc
-            args: '--bundles nsis'
+            target_args: ''
+            bundles: nsis
 
     runs-on: ${{ matrix.platform }}
 
@@ -35,6 +41,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           lfs: true
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
@@ -57,11 +64,18 @@ jobs:
         with:
           workspaces: src-tauri
           prefix-key: v1-${{ matrix.rust_target }}
+          # New release tags can restore caches from main, but not from other tags.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Warm release dependencies without packaging
+        if: github.event_name == 'workflow_dispatch'
+        run: pnpm tauri build ${{ matrix.target_args }} --no-bundle
+
       - name: Build and upload Tauri installers
+        if: github.event_name == 'push' && github.ref_type == 'tag'
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -82,9 +96,10 @@ jobs:
           prerelease: false
           includeUpdaterJson: true
           updaterJsonPreferNsis: true
-          args: ${{ matrix.args }}
+          args: ${{ matrix.target_args }} --bundles ${{ matrix.bundles }}
 
   publish-release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: publish-tauri
     runs-on: ubuntu-latest
     steps:
