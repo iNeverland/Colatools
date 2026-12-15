@@ -25,7 +25,8 @@ jobs:
             rust_target: aarch64-apple-darwin
             target_args: '--target aarch64-apple-darwin'
             bundles: dmg,app
-          - platform: macos-latest
+          # Build natively so both macOS jobs don't wait for the same ARM runner pool.
+          - platform: macos-26-intel
             rust_target: x86_64-apple-darwin
             target_args: '--target x86_64-apple-darwin'
             bundles: dmg,app
