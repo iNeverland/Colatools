@@ -22,7 +22,7 @@ export default defineConfig(({ mode }) => {
       minify: !emitSourcemaps,
     },
     plugins: [
-react(),
+      react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
       figmaErrorOverlayReplay(),
@@ -33,11 +33,6 @@ react(),
       localVideoDevProxy(),
       beijingTimeDevProxy(),
     ],
-    resolve: {
-      alias: {
-        '@': path.resolve(__dirname, './src'),
-      },
-    },
     server: {
       host: process.env.FIGMA_DEV_SERVER_HOST || '0.0.0.0',
       port: parseInt(process.env.PORT || '8443'),
@@ -45,7 +40,6 @@ react(),
       watch: {
         ignored: [
           '**/.figma/**',
-          '**/prism-target/**',
           '**/src-tauri/**',
         ],
       },

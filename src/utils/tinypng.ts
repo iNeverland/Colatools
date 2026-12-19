@@ -57,22 +57,18 @@ export interface TinypngVerifyResult {
   message: string | null
 }
 
-interface RustTinypngCompressResult {
+interface RustTinypngCompressResult extends Omit<TinypngCompressResult, 'blob'> {
   compressedBase64: string
-  inputSize: number
-  inputType: string
-  outputSize: number
-  outputType: string
-  width: number
-  height: number
-  ratio: number
-  compressionCount: number | null
 }
 
-interface RustTinypngVerifyResult {
-  valid: boolean
-  compressionCount: number | null
-  message: string | null
+function decodeTinypngResult(
+  { compressedBase64, ...metadata }: RustTinypngCompressResult,
+  fallbackType: string
+): TinypngCompressResult {
+  return {
+    ...metadata,
+    blob: base64ToBlob(compressedBase64, metadata.outputType || fallbackType),
+  }
 }
 
 export function getEnvTinypngKey(): string {
@@ -299,7 +295,7 @@ export async function verifyTinypngKey(apiKey: string): Promise<TinypngVerifyRes
   }
 
   if (isTauri()) {
-    return invoke<RustTinypngVerifyResult>('tinypng_verify_key', {
+    return invoke<TinypngVerifyResult>('tinypng_verify_key', {
       apiKey: trimmed,
     })
   }
@@ -346,17 +342,7 @@ export async function compressWithTinypng(
       dataBase64: arrayBufferToBase64(buffer),
       mimeType,
     })
-    return {
-      blob: base64ToBlob(res.compressedBase64, res.outputType || mimeType),
-      inputSize: res.inputSize,
-      inputType: res.inputType,
-      outputSize: res.outputSize,
-      outputType: res.outputType,
-      width: res.width,
-      height: res.height,
-      ratio: res.ratio,
-      compressionCount: res.compressionCount,
-    }
+    return decodeTinypngResult(res, mimeType)
   }
 
   const shrink = await shrinkViaDevProxy(buffer, mimeType, trimmedKey)
@@ -413,17 +399,7 @@ export async function convertWithTinypng(
       targetType,
       background: targetType === 'image/jpeg' ? cleanBg ?? null : null,
     })
-    return {
-      blob: base64ToBlob(res.compressedBase64, res.outputType || targetType),
-      inputSize: res.inputSize,
-      inputType: res.inputType,
-      outputSize: res.outputSize,
-      outputType: res.outputType,
-      width: res.width,
-      height: res.height,
-      ratio: res.ratio,
-      compressionCount: res.compressionCount,
-    }
+    return decodeTinypngResult(res, targetType)
   }
 
   const shrink = await shrinkViaDevProxy(buffer, mimeType, trimmedKey)

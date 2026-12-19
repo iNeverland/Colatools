@@ -6,6 +6,7 @@ import {
   type Mode,
   type Marker,
 } from '@lottiefiles/dotlottie-react'
+import dotlottieWasmUrl from '@lottiefiles/dotlottie-web/dotlottie-player.wasm?url'
 import {
   Clapperboard,
   Play,
@@ -21,7 +22,6 @@ import {
 } from 'lucide-react'
 import { Alert, Button, Card, Chip, Input, ListBox, Select, Separator, Spinner } from '@heroui/react'
 import { formatBytes } from '../../utils/tinypng'
-import dotlottieWasmUrl from '@/assets/dotlottie-player.wasm?url'
 
 setWasmUrl(dotlottieWasmUrl)
 
